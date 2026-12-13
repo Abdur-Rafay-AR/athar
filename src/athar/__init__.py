@@ -17,7 +17,7 @@ from .storage.sqlite_store import TraceStore
 from .adapters.crucible_adapter import CrucibleAdapter
 from .adapters.langchain import AtharCallbackHandler
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 __all__ = [
     "traced",
     "TracerContext",

@@ -6,6 +6,7 @@ import os
 import time
 from typing import List, Dict, Any, Optional
 
+from .. import __version__
 from ..storage.sqlite_store import TraceStore
 from ..core.replayer import execute_replay
 from ..core.registry import get_registry
@@ -14,7 +15,7 @@ from ..core.diff import compare_branches
 app = FastAPI(
     title="Athar UI & API",
     description="Local-first time-travel debugger for multi-agent LLM systems",
-    version="0.1.0"
+    version=__version__
 )
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -45,7 +46,7 @@ def health():
     return {
         "status": "healthy",
         "service": "athar",
-        "version": "0.1.0",
+        "version": __version__,
         "storage": "sqlite-wal"
     }
 

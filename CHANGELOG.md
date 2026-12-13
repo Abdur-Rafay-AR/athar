@@ -7,9 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased] - (v0.2.0-dev on GitHub `main`)
+## [0.2.0] - 2026-12-13
 
 ### Added
+- **Redesigned Web UI & Interactive Execution Waterfall (`src/athar/ui/static/index.html`)**:
+  - Full-height sidebar with instant trace search (`/` shortcut and clear button), `Steps` / `Duration` / `Total cost` telemetry, and column-headed `Steps` table.
+  - Interactive SVG `Execution timeline` waterfall visualizing sequential step durations and jade-teal branch fork curves.
+  - Streamlined `Inspect` and `Edit & replay` workflow with live inline JSON validation, `Reset` / `Format` controls, automatic selection of newly created branches, and click-to-copy IDs and payloads.
 - **Structured Branch Diff Engine (`compare_branches`)**:
   - Computes exact fork points between execution branches.
   - Measures cost differential ($\Delta\text{cost}$) and latency differential ($\Delta\text{latency}$).
@@ -28,6 +32,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - State snapshot mutation fallback for offline traces.
 - **Enhanced CLI**:
   - Added CLI options `--port`, `--host`, and `--db` for custom database routing.
+
+### Fixed
+- **Unified Diff Header Newlines (`_compute_json_diff`)**: Fixed `difflib.unified_diff` output joining so `---`, `+++`, and `@@` hunk headers render on separate lines.
+- **JSON Syntax Highlighting & Currency Formatting**: Tokenized raw JSON before HTML escaping so single quotes (`&#039;`) render cleanly, and fixed negative cost deltas (`-$0.0057`).
 
 ### Planned
 - **Trace Export Subcommand (`athar export`)**: Export recorded traces to formatted JSON or OpenTelemetry trace format (Issue #2).

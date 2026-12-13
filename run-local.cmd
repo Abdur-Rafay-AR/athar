@@ -1,4 +1,5 @@
 @echo off
+chcp 65001 >nul
 echo =======================================================
 echo   ATHAR (أثر) · Local-First Multi-Agent Debugger
 echo =======================================================
@@ -12,12 +13,12 @@ if not exist "venv" (
 REM Activate virtual environment
 call venv\Scripts\activate.bat
 
-REM Install the package in editable mode
+REM Install the package in editable mode via python -m (avoids unsigned .exe shims)
 echo Installing Athar in editable mode...
-pip install -e .
+python -m pip install -e .
 
-REM Start the application
+REM Start the application via python -m (avoids unsigned .exe shims)
 echo Starting Athar UI server on http://localhost:4173 ...
-athar
+python -m athar.ui.app
 
 pause

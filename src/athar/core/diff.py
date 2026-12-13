@@ -5,10 +5,10 @@ from ..storage.sqlite_store import TraceStore
 
 def _compute_json_diff(obj_a: Any, obj_b: Any) -> str:
     """Generates a unified text diff between two JSON-serializable payloads."""
-    str_a = json.dumps(obj_a, indent=2, sort_keys=True, default=str).splitlines(keepends=True)
-    str_b = json.dumps(obj_b, indent=2, sort_keys=True, default=str).splitlines(keepends=True)
+    str_a = json.dumps(obj_a, indent=2, sort_keys=True, default=str).splitlines()
+    str_b = json.dumps(obj_b, indent=2, sort_keys=True, default=str).splitlines()
     diff = difflib.unified_diff(str_a, str_b, fromfile="branch_a", tofile="branch_b", lineterm="")
-    return "".join(diff)
+    return "\n".join(diff)
 
 def compare_branches(
     store: TraceStore,

@@ -9,12 +9,12 @@
   <p><b>A local-first, time-travel debugger for multi-agent LLM systems.</b></p>
   <p>Record an agent execution. Inspect what happened. Change a state. Replay from that point.</p>
 
-  [![PyPI version](https://img.shields.io/pypi/v/athar.svg?color=00D6A3)](https://pypi.org/project/athar/)
-  [![Python](https://img.shields.io/badge/python-3.9%20%7C%203.10%20%7C%203.11%20%7C%203.12-blue.svg)](https://www.python.org/)
-  [![Tests](https://img.shields.io/badge/tests-23%20passed-00D6A3.svg)](tests/)
-  [![Storage: SQLite WAL](https://img.shields.io/badge/storage-SQLite%20WAL-101820.svg)](#architecture)
-  [![License: MIT](https://img.shields.io/badge/license-MIT-00D6A3.svg)](LICENSE)
-  [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+  [![PyPI version](https://img.shields.io/pypi/v/athar.svg?color=22c55e)](https://pypi.org/project/athar/)
+  [![Python](https://img.shields.io/badge/python-3.9%20%7C%203.10%20%7C%203.11%20%7C%203.12-52525b.svg)](https://www.python.org/)
+  [![Tests](https://img.shields.io/badge/tests-23%20passed-22c55e.svg)](tests/)
+  [![Storage: SQLite WAL](https://img.shields.io/badge/storage-SQLite%20WAL-18181b.svg)](#architecture)
+  [![License: MIT](https://img.shields.io/badge/license-MIT-3f3f46.svg)](LICENSE)
+  [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-52525b.svg)](CONTRIBUTING.md)
 
   <br />
 
@@ -403,11 +403,12 @@ To maintain technical credibility, we document our current constraints honestly:
   - SQLite WAL persistence with concurrent reader support.
   - Baseline Web UI debugger with interactive timeline and "Seed Sample Trace" generator.
   - Crucible multi-agent adapter (`CrucibleAdapter`).
-- [x] **v0.2.0-dev (Current GitHub `main` / Upcoming PyPI Release)**:
+- [x] **v0.2.0 (Current GitHub `main` / Upcoming PyPI Release)**:
   - Side-by-side Structured Branch Diff visualizer ($\Delta\text{cost}$, $\Delta\text{latency}$, and unified text/JSON diffs).
   - Universal LangChain & LangGraph callback adapter (`AtharCallbackHandler`).
   - Time-travel fork & replay runtime (`execute_replay`) with in-memory `FunctionRegistry`.
   - Full trace and individual branch deletion controls in the Web UI and REST API.
+  - Redesigned Graphite + jade-teal Web UI with interactive SVG execution waterfall, live JSON validation, and streamlined `Edit & replay` workflow.
 - [ ] **v0.3.0 (Planned)**:
   - CLI trace export utilities (`athar export` for formatted JSON and OpenTelemetry).
   - Timeline search and tag filtering in the Web UI.

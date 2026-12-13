@@ -3,850 +3,2344 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Athar &middot; Local-First Multi-Agent Time-Travel Debugger</title>
+    <title>athar — Time-travel debugger</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg-base: #080C10;
-            --bg-surface: #0E141B;
-            --bg-elevated: #141C24;
-            --bg-card: #101720;
-            --bg-card-hover: #131E2A;
-            --bg-card-active: #152536;
-            --border-subtle: #1B2632;
-            --border-hover: #26384A;
-            --border-focus: #00D6A3;
-            --text-main: #F1F5F9;
-            --text-muted: #94A3B8;
-            --text-dim: #64748B;
-            --accent-teal: #00D6A3;
-            --accent-teal-dark: #0A2F25;
-            --accent-teal-glow: rgba(0, 214, 163, 0.18);
-            --accent-purple: #A78BFA;
-            --accent-purple-dark: #2E1B4E;
-            --accent-orange: #FB923C;
-            --accent-red: #F87171;
-            --radius-sm: 4px;
-            --radius-md: 6px;
-            --radius-lg: 8px;
+            color-scheme: dark;
+
+            /* Graphite ramp (unslop tokens) */
+            --bg-sidebar: #0f0f10;
+            --bg-canvas: #141415;
+            --bg-card: #19191b;
+            --bg-well: #101012;
+            --bg-raised: #232325;
+            --bg-hover: #1c1c1e;
+
+            /* Quiet hairlines (primary text at 6%–14%) */
+            --border-subtle: rgba(237, 237, 237, 0.06);
+            --border: rgba(237, 237, 237, 0.08);
+            --border-strong: rgba(237, 237, 237, 0.14);
+            --border-focus: rgba(237, 237, 237, 0.26);
+
+            /* Three text roles */
+            --text-primary: #ededed;
+            --text-secondary: #a1a1a6;
+            --text-muted: #85858b;
+
+            /* Single signature accent (instrument jade-teal) */
+            --accent: #36c9a4;
+            --accent-soft: rgba(54, 201, 164, 0.12);
+            --accent-border: rgba(54, 201, 164, 0.28);
+
+            /* Toned semantic roles */
+            --positive: #4cc38a;
+            --positive-soft: rgba(76, 195, 138, 0.10);
+            --negative: #e5484d;
+            --negative-soft: rgba(229, 72, 77, 0.10);
+            --bar-main: #5a5a64;
+            --bar-main-active: #7e7e8a;
+
+            /* JSON syntax roles inside the graphite + jade ramp */
+            --syn-key: #ededed;
+            --syn-str: #7cd4aa;
+            --syn-num: #c9cdd4;
+            --syn-bool: #a1a1a6;
+            --syn-null: #71717a;
+
+            --font-sans: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --font-mono: "Geist Mono", "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+
+            --radius-sm: 6px;
+            --radius-md: 8px;
+            --radius-lg: 14px;
+            --radius-xl: 16px;
+
+            --ease: cubic-bezier(0.22, 1, 0.36, 1);
+            --dur-fast: 140ms;
+            --dur-med: 200ms;
         }
 
-        * { box-sizing: border-box; margin: 0; padding: 0; }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
 
+        html,
         body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background-color: var(--bg-base);
-            color: var(--text-main);
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            overflow-x: hidden;
+            height: 100%;
+            background-color: var(--bg-canvas);
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            font-size: 14px;
+            font-weight: 400;
+            line-height: 1.5;
             -webkit-font-smoothing: antialiased;
             -moz-osx-font-smoothing: grayscale;
         }
 
-        /* Top Bar */
-        header {
-            background: var(--bg-surface);
-            border-bottom: 1px solid var(--border-subtle);
-            padding: 10px 24px;
+        .num {
+            font-family: var(--font-mono);
+            font-variant-numeric: tabular-nums;
+            font-feature-settings: "tnum" 1;
+            letter-spacing: 0;
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--border-focus); }
+
+        code {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--text-primary);
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 2px 6px;
+            border-radius: var(--radius-sm);
+        }
+
+        kbd.keycap {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 20px;
+            height: 20px;
+            padding: 0 6px;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            line-height: 1;
+            color: var(--text-muted);
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+        }
+
+        /* Full-viewport app shell: Sidebar (260px) | Main Canvas (1fr) | Inspector (420px) */
+        .app-shell {
+            display: grid;
+            grid-template-columns: 260px minmax(0, 1fr) 420px;
+            height: 100vh;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .pane {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        /* Left Sidebar */
+        .pane-sidebar {
+            background: var(--bg-sidebar);
+            border-right: 1px solid var(--border);
+            padding: 16px 12px;
+            gap: 16px;
+        }
+
+        .sidebar-brand-row {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            position: sticky;
-            top: 0;
-            z-index: 50;
-            height: 54px;
-        }
-
-        .brand-container {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            text-decoration: none;
-            color: inherit;
-        }
-
-        .brand-logo {
-            width: 28px;
-            height: 28px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .brand-titles h1 {
-            font-size: 16px;
-            font-weight: 700;
-            letter-spacing: -0.01em;
-            line-height: 1;
-            color: var(--text-main);
-            display: inline-block;
-        }
-
-        .brand-tag {
-            font-size: 10px;
-            font-weight: 600;
-            letter-spacing: 0.08em;
-            color: var(--accent-teal);
-            display: inline-block;
-            margin-left: 8px;
-            padding: 2px 6px;
-            background: var(--accent-teal-dark);
-            border-radius: var(--radius-sm);
-            border: 1px solid rgba(0, 214, 163, 0.25);
-        }
-
-        .header-actions {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        /* Buttons */
-        .btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 6px 12px;
-            border-radius: var(--radius-md);
-            font-size: 12px;
-            font-weight: 500;
-            cursor: pointer;
-            transition: all 0.15s ease;
-            text-decoration: none;
-            font-family: inherit;
-            border: 1px solid transparent;
-            line-height: 1;
-        }
-
-        .btn svg {
+            padding: 0 4px;
+            height: 32px;
             flex-shrink: 0;
         }
 
-        .btn-primary {
-            background: var(--accent-teal);
-            color: #080C10;
-            font-weight: 600;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
-        }
-        .btn-primary:hover {
-            background: #1affc4;
-            transform: translateY(-1px);
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
         }
 
-        .btn-secondary {
-            background: var(--bg-elevated);
-            color: var(--text-main);
-            border-color: var(--border-subtle);
-        }
-        .btn-secondary:hover {
-            border-color: var(--border-hover);
-            color: #FFF;
-            background: #1A2530;
-        }
-
-        .btn-purple {
-            background: var(--accent-purple-dark);
-            color: var(--accent-purple);
-            border-color: rgba(167, 139, 250, 0.35);
-        }
-        .btn-purple:hover {
-            border-color: var(--accent-purple);
-            background: #392263;
-        }
-
-        .btn-icon-danger {
-            background: transparent;
-            border: 1px solid transparent;
-            border-radius: var(--radius-sm);
-            color: var(--text-dim);
-            padding: 3px 5px;
-            cursor: pointer;
-            display: inline-flex;
+        .brand-mark {
+            width: 24px;
+            height: 24px;
+            display: flex;
             align-items: center;
             justify-content: center;
-            transition: all 0.15s ease;
+            flex-shrink: 0;
+        }
+
+        .brand-name {
+            font-size: 16px;
+            font-weight: 600;
+            letter-spacing: -0.02em;
             line-height: 1;
-        }
-        .btn-icon-danger:hover {
-            background: rgba(248, 113, 113, 0.15);
-            color: var(--accent-red);
-            border-color: rgba(248, 113, 113, 0.3);
+            color: var(--text-primary);
         }
 
-        .btn-danger-hover:hover {
-            border-color: rgba(248, 113, 113, 0.4) !important;
-            color: var(--accent-red) !important;
-            background: rgba(248, 113, 113, 0.1) !important;
-        }
-
-        /* Main Workspace Layout */
-        .workspace {
-            display: grid;
-            grid-template-columns: 300px 1fr 420px;
-            flex: 1;
-            height: calc(100vh - 54px);
-            overflow: hidden;
-        }
-
-        /* Left Sidebar: Traces */
-        .sidebar {
-            background: var(--bg-surface);
-            border-right: 1px solid var(--border-subtle);
+        .sidebar-brand-actions {
             display: flex;
-            flex-direction: column;
-            overflow: hidden;
+            align-items: center;
+            gap: 4px;
         }
 
-        .sidebar-header {
-            padding: 14px 16px;
-            border-bottom: 1px solid var(--border-subtle);
+        .search-box {
+            position: relative;
+            display: flex;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 12px;
+            display: flex;
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+
+        .search-icon svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .search-input {
+            width: 100%;
+            height: 36px;
+            padding: 0 36px 0 36px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            font-size: 13px;
+            outline: none;
+            transition: border-color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
+        }
+        .search-input::placeholder {
+            color: var(--text-muted);
+        }
+        .search-input:focus {
+            border-color: var(--border-focus);
+            background: var(--bg-raised);
+        }
+
+        .search-shortcut {
+            position: absolute;
+            right: 8px;
+            pointer-events: none;
+        }
+
+        .search-clear-btn {
+            position: absolute;
+            right: 6px;
+            width: 24px;
+            height: 24px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: transparent;
+            border: none;
+            border-radius: var(--radius-sm);
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+        }
+        .search-clear-btn:hover {
+            background: var(--bg-raised);
+            color: var(--text-primary);
+        }
+
+        .sidebar-section-head {
             display: flex;
             align-items: center;
             justify-content: space-between;
-        }
-
-        .sidebar-title {
-            font-size: 11px;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-            color: var(--text-dim);
-            display: flex;
-            align-items: center;
-            gap: 6px;
+            padding: 4px 8px 0;
+            font-size: 12px;
+            font-weight: 400;
+            color: var(--text-muted);
+            flex-shrink: 0;
         }
 
         .trace-list {
             flex: 1;
             overflow-y: auto;
-            padding: 10px;
             display: flex;
             flex-direction: column;
-            gap: 6px;
+            gap: 2px;
+            margin: 0 -4px;
+            padding: 0 4px;
         }
 
-        .trace-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border-subtle);
+        .trace-row {
+            padding: 8px 12px;
             border-radius: var(--radius-md);
-            padding: 10px 12px;
+            border: 1px solid transparent;
             cursor: pointer;
-            transition: all 0.15s ease;
-        }
-        .trace-card:hover {
-            border-color: var(--border-hover);
-            background: var(--bg-card-hover);
-        }
-        .trace-card.active {
-            border-color: var(--accent-teal);
-            background: var(--bg-card-active);
-        }
-
-        .trace-card-title {
-            font-size: 13px;
-            font-weight: 600;
-            color: var(--text-main);
-            margin-bottom: 4px;
-            word-break: break-all;
-        }
-
-        .trace-card-meta {
-            font-size: 11px;
-            color: var(--text-dim);
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .trace-card-meta span {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-        }
-
-        /* Center: Timeline & DAG */
-        .timeline-area {
             display: flex;
             flex-direction: column;
-            background: var(--bg-base);
+            gap: 2px;
+            transition:
+                background-color var(--dur-fast) var(--ease),
+                border-color var(--dur-fast) var(--ease);
+        }
+        .trace-row:hover {
+            background: var(--bg-hover);
+        }
+        .trace-row.active {
+            background: linear-gradient(180deg, #27272a 0%, #1d1d20 100%);
+            border-color: var(--border-strong);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+        }
+
+        .trace-row-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .trace-row-title {
+            font-size: 13px;
+            font-weight: 400;
+            line-height: 20px;
+            color: var(--text-secondary);
+            white-space: nowrap;
             overflow: hidden;
-        }
-
-        .timeline-header {
-            padding: 12px 20px;
-            background: var(--bg-surface);
-            border-bottom: 1px solid var(--border-subtle);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            min-height: 52px;
-        }
-
-        .stats-strip {
-            display: flex;
-            gap: 16px;
-        }
-
-        .stat-item {
-            display: flex;
-            flex-direction: column;
-        }
-        .stat-label {
-            font-size: 10px;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            color: var(--text-dim);
-            font-weight: 600;
-        }
-        .stat-value {
-            font-size: 13px;
-            font-weight: 600;
-            color: var(--text-main);
-            font-family: 'JetBrains Mono', monospace;
-        }
-
-        .nodes-container {
+            text-overflow: ellipsis;
             flex: 1;
-            overflow-y: auto;
-            padding: 20px;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            position: relative;
+        }
+        .trace-row:hover .trace-row-title,
+        .trace-row.active .trace-row-title {
+            color: var(--text-primary);
+        }
+        .trace-row.active .trace-row-title {
+            font-weight: 500;
         }
 
-        .node-step-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border-subtle);
-            border-radius: var(--radius-md);
-            padding: 12px 14px;
-            transition: all 0.15s ease;
-            cursor: pointer;
-            position: relative;
+        .trace-row-delete {
+            opacity: 0;
+            transition: opacity var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
         }
-        .node-step-card:hover {
-            border-color: var(--border-hover);
-            background: var(--bg-card-hover);
-        }
-        .node-step-card.selected {
-            border-color: var(--accent-teal);
-            background: #0D1C24;
+        .trace-row:hover .trace-row-delete,
+        .trace-row.active .trace-row-delete,
+        .trace-row:focus-within .trace-row-delete {
+            opacity: 1;
         }
 
-        .node-step-header {
+        .trace-row-meta {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            margin-bottom: 6px;
+            gap: 8px;
+            font-family: var(--font-mono);
+            font-variant-numeric: tabular-nums;
+            font-size: 12px;
+            line-height: 16px;
+            color: var(--text-muted);
         }
 
-        .node-badge-group {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .badge {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 10px;
-            font-weight: 500;
-            padding: 2px 6px;
-            border-radius: var(--radius-sm);
+        /* Buttons (quiet chrome) */
+        .btn {
             display: inline-flex;
             align-items: center;
-            gap: 4px;
-            line-height: 1.3;
-        }
-        .badge-main { background: #0E2429; color: var(--accent-teal); border: 1px solid rgba(0, 214, 163, 0.2); }
-        .badge-fork { background: #26163E; color: var(--accent-purple); border: 1px solid rgba(167, 139, 250, 0.3); }
-        .badge-latency { background: #1C232B; color: var(--accent-orange); border: 1px solid #2B3846; }
-
-        .node-func-name {
-            font-family: 'JetBrains Mono', monospace;
+            justify-content: center;
+            gap: 8px;
+            height: 32px;
+            padding: 0 12px;
+            border-radius: var(--radius-md);
+            font-family: var(--font-sans);
             font-size: 13px;
-            font-weight: 600;
-            color: var(--text-main);
+            font-weight: 500;
+            line-height: 1;
+            cursor: pointer;
+            text-decoration: none;
+            border: 1px solid transparent;
+            white-space: nowrap;
+            transition:
+                background-color var(--dur-fast) var(--ease),
+                border-color var(--dur-fast) var(--ease),
+                color var(--dur-fast) var(--ease),
+                transform var(--dur-fast) var(--ease);
+        }
+        .btn:active {
+            transform: scale(0.98);
+        }
+        .btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .btn svg {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
         }
 
-        .node-preview-box {
-            background: #06090D;
-            border: 1px solid var(--border-subtle);
+        .btn-sm {
+            height: 28px;
+            padding: 0 10px;
+            font-size: 12px;
+            gap: 6px;
             border-radius: var(--radius-sm);
-            padding: 6px 10px;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 11px;
-            color: var(--text-dim);
-            margin-top: 6px;
+        }
+
+        .btn-primary {
+            background: var(--text-primary);
+            color: var(--bg-canvas);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        }
+        .btn-primary:hover {
+            background: #ffffff;
+        }
+
+        .btn-secondary {
+            background: var(--bg-raised);
+            color: var(--text-primary);
+            border-color: var(--border);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        }
+        .btn-secondary:hover {
+            background: #2a2a2d;
+            border-color: var(--border-strong);
+        }
+
+        .btn-ghost {
+            background: transparent;
+            color: var(--text-secondary);
+        }
+        .btn-ghost:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+
+        .btn-icon {
+            width: 28px;
+            height: 28px;
+            padding: 0;
+            border-radius: var(--radius-sm);
+            background: transparent;
+            color: var(--text-muted);
+        }
+        .btn-icon:hover {
+            background: var(--bg-raised);
+            color: var(--text-primary);
+        }
+
+        .btn-danger-ghost {
+            width: 24px;
+            height: 24px;
+            padding: 0;
+            border-radius: var(--radius-sm);
+            background: transparent;
+            color: var(--text-muted);
+        }
+        .btn-danger-ghost:hover {
+            background: var(--negative-soft);
+            color: var(--negative);
+        }
+
+        .btn-danger-text {
+            background: transparent;
+            color: var(--text-muted);
+        }
+        .btn-danger-text:hover {
+            background: var(--negative-soft);
+            color: var(--negative);
+        }
+
+        .btn-danger-solid {
+            background: var(--negative);
+            color: #ffffff;
+        }
+        .btn-danger-solid:hover {
+            background: #d93b40;
+        }
+
+        /* Center Workspace */
+        .pane-main {
+            background: var(--bg-canvas);
+            overflow-y: auto;
+        }
+
+        .main-topbar {
+            height: 52px;
+            padding: 0 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-shrink: 0;
+        }
+
+        .breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: var(--text-muted);
+            min-width: 0;
+        }
+
+        .breadcrumb-id {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--text-muted);
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
         }
 
-        /* Right Panel: Node Inspector */
-        .inspector-panel {
-            background: var(--bg-surface);
-            border-left: 1px solid var(--border-subtle);
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-        }
-
-        .inspector-header {
-            padding: 14px 16px;
-            border-bottom: 1px solid var(--border-subtle);
+        .main-topbar-actions {
             display: flex;
             align-items: center;
-            justify-content: space-between;
-            height: 52px;
+            gap: 4px;
+            flex-shrink: 0;
         }
 
-        .inspector-content {
+        .main-content {
+            padding: 8px 32px 32px;
+            max-width: 1040px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        /* Editorial Page Header */
+        .trace-hero {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 24px;
+            flex-wrap: wrap;
+        }
+
+        .trace-title-wrap {
+            min-width: 0;
             flex: 1;
-            overflow-y: auto;
-            padding: 16px;
+        }
+
+        .trace-title {
+            font-size: 28px;
+            font-weight: 500;
+            line-height: 1.15;
+            letter-spacing: -0.02em;
+            color: var(--text-primary);
+            word-break: break-word;
+        }
+
+        .trace-title-year {
+            color: var(--text-muted);
+            font-weight: 400;
+        }
+
+        /* Stat Row (clean typographic stats, not heavy cards) */
+        .stat-strip {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .stat-card {
+            padding: 16px 20px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .stat-label {
+            font-size: 13px;
+            font-weight: 400;
+            color: var(--text-secondary);
+        }
+
+        .stat-val {
+            font-family: var(--font-sans);
+            font-variant-numeric: tabular-nums;
+            font-size: 28px;
+            font-weight: 500;
+            line-height: 1;
+            letter-spacing: -0.02em;
+            color: var(--text-primary);
+        }
+
+        .stat-sub {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+        .stat-sub.is-positive {
+            color: var(--positive);
+        }
+        .stat-sub.is-accent {
+            color: var(--accent);
+        }
+
+        /* Hero Visual Moment: Execution Waterfall & Branch Graph */
+        .waterfall-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 20px;
             display: flex;
             flex-direction: column;
             gap: 16px;
         }
 
-        .inspector-section-title {
-            font-size: 11px;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            color: var(--text-dim);
-            margin-bottom: 6px;
+        .waterfall-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
         }
 
-        pre.code-block {
-            background: #05080C;
+        .waterfall-title-block {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .waterfall-title {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .waterfall-sub {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .waterfall-legend {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .legend-swatch {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .waterfall-svg-wrap {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .waterfall-svg {
+            display: block;
+            width: 100%;
+            height: auto;
+            overflow: visible;
+        }
+
+        .wf-row-bg {
+            fill: transparent;
+            cursor: pointer;
+            transition: fill var(--dur-fast) var(--ease);
+        }
+        .wf-row-group:hover .wf-row-bg {
+            fill: rgba(237, 237, 237, 0.03);
+        }
+        .wf-row-group.selected .wf-row-bg {
+            fill: rgba(237, 237, 237, 0.05);
+        }
+
+        .wf-label {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            fill: var(--text-secondary);
+            cursor: pointer;
+        }
+        .wf-row-group.selected .wf-label {
+            fill: var(--text-primary);
+        }
+
+        .wf-axis-text {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            fill: var(--text-muted);
+        }
+
+        .wf-bar {
+            cursor: pointer;
+            transition: opacity var(--dur-fast) var(--ease);
+        }
+
+        /* Branch Filter Strip & Steps Table */
+        .steps-section {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .steps-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .section-heading {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .branch-bar {
+            display: none;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .branch-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            height: 28px;
+            padding: 0 10px;
+            border-radius: var(--radius-sm);
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--text-muted);
+            background: transparent;
+            border: 1px solid transparent;
+            cursor: pointer;
+            white-space: nowrap;
+            transition:
+                background-color var(--dur-fast) var(--ease),
+                border-color var(--dur-fast) var(--ease),
+                color var(--dur-fast) var(--ease);
+        }
+        .branch-pill:hover {
+            color: var(--text-primary);
+            background: var(--bg-hover);
+        }
+        .branch-pill.active {
+            background: var(--bg-raised);
+            border-color: var(--border);
+            color: var(--text-primary);
+        }
+
+        .branch-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--text-muted);
+            flex-shrink: 0;
+        }
+        .branch-dot.is-fork {
+            background: var(--accent);
+        }
+
+        .steps-table {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+        }
+
+        .steps-table-head {
+            display: grid;
+            grid-template-columns: 32px minmax(0, 1fr) 120px 80px 80px;
+            align-items: center;
+            gap: 16px;
+            padding: 8px 16px;
+            border-bottom: 1px solid var(--border);
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .steps-table-head-num {
+            text-align: right;
+        }
+
+        .step-row {
+            display: grid;
+            grid-template-columns: 32px minmax(0, 1fr) 120px 80px 80px;
+            align-items: center;
+            gap: 16px;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border-subtle);
+            cursor: pointer;
+            transition: background-color var(--dur-fast) var(--ease);
+        }
+        .step-row:last-child {
+            border-bottom: none;
+        }
+        .step-row:hover {
+            background: var(--bg-hover);
+        }
+        .step-row.selected {
+            background: var(--bg-raised);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+
+        .step-index-col {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: var(--font-mono);
+            font-variant-numeric: tabular-nums;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .step-status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--border-focus);
+            flex-shrink: 0;
+        }
+        .step-row.is-fork .step-status-dot {
+            background: var(--accent);
+        }
+        .step-row.has-error .step-status-dot {
+            background: var(--negative);
+        }
+        .step-row.selected .step-status-dot {
+            background: var(--text-primary);
+        }
+        .step-row.is-fork.selected .step-status-dot {
+            background: var(--accent);
+        }
+
+        .step-main-col {
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .step-fn {
+            font-family: var(--font-mono);
+            font-size: 13px;
+            font-weight: 500;
+            line-height: 20px;
+            color: var(--text-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .step-preview {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            line-height: 16px;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .step-branch-col {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .step-branch-col.is-fork {
+            color: var(--accent);
+        }
+        .step-branch-col.is-err {
+            color: var(--negative);
+        }
+
+        .step-num-col {
+            text-align: right;
+            font-family: var(--font-mono);
+            font-variant-numeric: tabular-nums;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        /* Right Inspector Pane */
+        .pane-inspector {
+            background: var(--bg-sidebar);
+            border-left: 1px solid var(--border);
+        }
+
+        .inspector-head {
+            height: 52px;
+            padding: 0 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            border-bottom: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+
+        .inspector-tabs {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid transparent;
+            height: 52px;
+            padding: 0 2px;
+            font-family: var(--font-sans);
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+        }
+        .tab-btn:hover {
+            color: var(--text-primary);
+        }
+        .tab-btn.active {
+            color: var(--text-primary);
+            border-bottom-color: var(--accent);
+        }
+
+        .inspector-node-id {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .inspector-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .inspector-step-bar {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .inspector-step-title {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .inspector-step-fn {
+            font-family: var(--font-mono);
+            font-size: 15px;
+            font-weight: 500;
+            line-height: 22px;
+            color: var(--text-primary);
+            word-break: break-word;
+        }
+
+        .inspector-mode-text {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+        .inspector-mode-text.is-live {
+            color: var(--positive);
+        }
+
+        .inspector-step-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        /* Clean hairline metadata strip instead of boxed grid */
+        .meta-strip {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px 16px;
+            padding: 12px 0;
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .kv-item {
+            min-width: 0;
+        }
+        .kv-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 2px;
+        }
+        .kv-value {
+            font-family: var(--font-mono);
+            font-variant-numeric: tabular-nums;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .kv-copyable {
+            cursor: pointer;
+            transition: color var(--dur-fast) var(--ease);
+        }
+        .kv-copyable:hover {
+            color: var(--accent);
+        }
+
+        .payload-block {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .section-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .section-label {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        pre.json-view {
+            background: var(--bg-well);
             border: 1px solid var(--border-subtle);
             border-radius: var(--radius-md);
-            padding: 10px 12px;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 11.5px;
-            color: #CBD5E1;
+            padding: 12px 14px;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            line-height: 1.6;
+            color: var(--text-secondary);
             overflow-x: auto;
-            max-height: 180px;
-            line-height: 1.45;
+            max-height: 196px;
+            white-space: pre-wrap;
+            word-break: break-word;
         }
+
+        .syn-key { color: var(--syn-key); }
+        .syn-str { color: var(--syn-str); }
+        .syn-num { color: var(--syn-num); }
+        .syn-bool { color: var(--syn-bool); }
+        .syn-null { color: var(--syn-null); }
+
+        .form-input {
+            width: 100%;
+            height: 36px;
+            padding: 0 12px;
+            background: var(--bg-well);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+            font-size: 13px;
+            outline: none;
+            transition: border-color var(--dur-fast) var(--ease);
+        }
+        .form-input::placeholder { color: var(--text-muted); }
+        .form-input:focus { border-color: var(--border-focus); }
 
         textarea.mutation-input {
             width: 100%;
-            height: 120px;
-            background: #05080C;
-            border: 1px solid var(--border-subtle);
+            min-height: 220px;
+            background: var(--bg-well);
+            border: 1px solid var(--border);
             border-radius: var(--radius-md);
-            padding: 10px 12px;
-            color: var(--accent-teal);
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 11.5px;
-            line-height: 1.45;
+            padding: 12px 14px;
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+            font-size: 12px;
+            line-height: 1.6;
             resize: vertical;
-        }
-        textarea.mutation-input:focus {
             outline: none;
-            border-color: var(--accent-teal);
-            box-shadow: 0 0 0 1px var(--accent-teal);
+            transition: border-color var(--dur-fast) var(--ease);
+        }
+        textarea.mutation-input:focus { border-color: var(--border-focus); }
+        textarea.mutation-input.is-invalid {
+            border-color: rgba(229, 72, 77, 0.55);
         }
 
-        /* Empty states */
-        .empty-placeholder {
+        .json-validation-msg {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--negative);
+            display: none;
+        }
+        .json-validation-msg.visible {
+            display: block;
+        }
+
+        .status-banner {
+            padding: 12px 14px;
+            border-radius: var(--radius-md);
+            font-family: var(--font-mono);
+            font-size: 12px;
+            line-height: 1.5;
+            display: none;
+            align-items: center;
+            border: 1px solid var(--border);
+        }
+        .status-banner.info { display: flex; background: var(--bg-card); color: var(--text-secondary); }
+        .status-banner.success { display: flex; background: var(--positive-soft); border-color: rgba(76, 195, 138, 0.25); color: var(--positive); }
+        .status-banner.error { display: flex; background: var(--negative-soft); border-color: rgba(229, 72, 77, 0.25); color: var(--negative); }
+
+        .inspector-footer {
+            height: 40px;
+            padding: 0 20px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-shrink: 0;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .shortcut-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* Empty States */
+        .empty-state {
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             height: 100%;
-            text-align: center;
+            min-height: 200px;
             padding: 32px;
-            color: var(--text-dim);
-            gap: 10px;
+            text-align: center;
+            color: var(--text-muted);
+            gap: 12px;
+        }
+        .empty-state p {
+            max-width: 280px;
             font-size: 13px;
+            line-height: 1.5;
+        }
+
+        /* Modals */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background-color: rgba(10, 10, 11, 0.78);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        .modal-dialog {
+            background: var(--bg-sidebar);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-xl);
+            width: 840px;
+            max-width: 100%;
+            max-height: 86vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
+            animation: modal-enter var(--dur-med) var(--ease);
+        }
+
+        @keyframes modal-enter {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .modal-header {
+            height: 56px;
+            padding: 0 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+
+        .modal-title {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .modal-toolbar {
+            padding: 12px 20px;
+            border-bottom: 1px solid var(--border);
+            background: var(--bg-canvas);
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .select-label {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .modal-select {
+            height: 32px;
+            background-color: var(--bg-card);
+            color: var(--text-primary);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-md);
+            padding: 0 10px;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            outline: none;
+            cursor: pointer;
+            transition: border-color var(--dur-fast) var(--ease);
+        }
+        .modal-select:hover,
+        .modal-select:focus {
+            border-color: var(--border-focus);
+        }
+
+        .modal-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .diff-card {
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            background: var(--bg-well);
+            margin-bottom: 12px;
+            overflow: hidden;
+        }
+
+        .diff-card-head {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            background: var(--bg-card);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .diff-card-title {
+            font-family: var(--font-mono);
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .diff-view {
+            padding: 12px 0;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            line-height: 1.6;
+            color: var(--text-secondary);
+            overflow-x: auto;
+            max-height: 320px;
+            margin: 0;
+        }
+
+        .diff-line {
+            display: block;
+            padding: 0 16px;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        .diff-line-add {
+            color: var(--positive);
+            background: rgba(76, 195, 138, 0.08);
+        }
+        .diff-line-del {
+            color: var(--negative);
+            background: rgba(229, 72, 77, 0.08);
+        }
+        .diff-line-hunk { color: var(--text-secondary); }
+        .diff-line-meta { color: var(--text-muted); }
+
+        /* Toasts */
+        .toast-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 150;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .toast {
+            background: var(--bg-raised);
+            border: 1px solid var(--border-strong);
+            color: var(--text-primary);
+            padding: 8px 12px;
+            border-radius: var(--radius-md);
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+            animation: modal-enter var(--dur-fast) var(--ease);
+        }
+        .toast.error {
+            border-color: rgba(229, 72, 77, 0.35);
+            color: var(--negative);
+        }
+
+        @media (max-width: 1180px) {
+            .app-shell {
+                grid-template-columns: 240px minmax(0, 1fr) 360px;
+            }
+            .main-content {
+                padding: 8px 20px 24px;
+            }
+            .main-topbar {
+                padding: 0 20px;
+            }
+        }
+        @media (max-width: 900px) {
+            .app-shell {
+                grid-template-columns: 1fr;
+                grid-template-rows: 224px auto auto;
+                height: auto;
+                min-height: 100vh;
+                overflow: visible;
+            }
+            .pane-sidebar {
+                border-right: none;
+                border-bottom: 1px solid var(--border);
+            }
+            .pane-inspector {
+                border-left: none;
+                border-top: 1px solid var(--border);
+            }
+            .stat-strip {
+                grid-template-columns: 1fr;
+            }
+            .step-row {
+                grid-template-columns: 28px minmax(0, 1fr) 72px;
+            }
+            .step-branch-col,
+            .step-cost-col {
+                display: none;
+            }
         }
     </style>
 </head>
 <body>
-    <header>
-        <div class="brand-container">
-            <div class="brand-logo">
-                <svg width="26" height="26" viewBox="0 0 136 136" fill="none">
-                    <path d="M68 16 V55 M68 55 L32 96 M68 55 V104 M68 55 L104 96" stroke="#F1F5F9" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-                    <circle cx="68" cy="14" r="8" fill="#00D6A3"/>
-                    <circle cx="68" cy="55" r="7" fill="#00D6A3" stroke="#080C10" stroke-width="3"/>
-                    <circle cx="32" cy="98" r="8" fill="#00D6A3"/>
-                    <circle cx="68" cy="106" r="8" fill="#00D6A3"/>
-                    <circle cx="104" cy="98" r="8" fill="#00D6A3"/>
-                </svg>
-            </div>
-            <div class="brand-titles">
-                <h1>Athar</h1>
-                <div class="brand-tag">FORK &middot; EDIT &middot; REPLAY</div>
-            </div>
-        </div>
-
-        <div class="header-actions">
-            <button class="btn btn-purple" id="compare-branches-btn" onclick="openDiffModal()" style="display:none;">
-                <span id="icon-compare"></span> Compare Branches
-            </button>
-            <button class="btn btn-secondary" onclick="seedSampleTrace()">
-                <span id="icon-sparkles"></span> Seed Sample Trace
-            </button>
-            <button class="btn btn-secondary" onclick="fetchTraces()">
-                <span id="icon-refresh"></span> Refresh
-            </button>
-            <a href="https://github.com/Abdur-Rafay-AR/athar" target="_blank" class="btn btn-secondary">
-                <span id="icon-github"></span> GitHub
-            </a>
-        </div>
-    </header>
-
-    <div class="workspace">
-        <!-- Sidebar: Trace history -->
-        <aside class="sidebar">
-            <div class="sidebar-header">
-                <span class="sidebar-title"><span id="icon-traces-title"></span> Traces</span>
-                <span id="trace-count-pill" class="badge badge-main">0</span>
-            </div>
-            <div class="trace-list" id="trace-list">
-                <div class="empty-placeholder">
-                    <p>Loading trace sessions...</p>
+    <div class="app-shell">
+        <!-- Left Sidebar -->
+        <aside class="pane pane-sidebar">
+            <div class="sidebar-brand-row">
+                <div class="brand">
+                    <div class="brand-mark">
+                        <svg width="20" height="20" viewBox="0 0 136 136" fill="none" aria-hidden="true">
+                            <path d="M68 20 V56 M68 56 L32 98 M68 56 V106 M68 56 L104 98" stroke="#ededed" stroke-width="9" stroke-linecap="round"/>
+                            <circle cx="68" cy="18" r="9" fill="#ededed"/>
+                            <circle cx="68" cy="56" r="9" fill="#36c9a4"/>
+                            <circle cx="32" cy="100" r="9" fill="#ededed"/>
+                            <circle cx="68" cy="108" r="9" fill="#ededed"/>
+                            <circle cx="104" cy="100" r="9" fill="#ededed"/>
+                        </svg>
+                    </div>
+                    <span class="brand-name">athar</span>
                 </div>
+                <div class="sidebar-brand-actions">
+                    <button class="btn btn-icon" onclick="seedSampleTrace()" title="Seed sample trace" aria-label="Seed sample trace" id="icon-seed"></button>
+                    <button class="btn btn-icon" onclick="fetchTraces()" title="Refresh traces" aria-label="Refresh traces" id="icon-refresh"></button>
+                </div>
+            </div>
+
+            <div class="search-box">
+                <span class="search-icon" id="icon-search"></span>
+                <input id="trace-search" class="search-input" type="text" placeholder="Search traces" oninput="onSearchInput()" />
+                <kbd class="keycap search-shortcut" id="search-shortcut">/</kbd>
+                <button class="search-clear-btn" id="search-clear-btn" onclick="clearSearch()" title="Clear search" aria-label="Clear search"></button>
+            </div>
+
+            <div class="sidebar-section-head">
+                <span>Traces</span>
+                <span id="trace-count-pill" class="num">0</span>
+            </div>
+
+            <div class="trace-list" id="trace-list">
+                <div class="empty-state"><p>Loading traces</p></div>
             </div>
         </aside>
 
-        <!-- Center: Node Timeline / DAG -->
-        <main class="timeline-area">
-            <div class="timeline-header">
-                <div>
-                    <h2 id="active-trace-title" style="font-size: 15px; font-weight: 600;">Select a Trace</h2>
-                    <span id="active-trace-subtitle" style="font-size: 11px; color: var(--text-dim); font-family:'JetBrains Mono', monospace;">No trace selected</span>
+        <!-- Center Workspace -->
+        <main class="pane pane-main">
+            <header class="main-topbar">
+                <div class="breadcrumb">
+                    <span>Trace</span>
+                    <span>/</span>
+                    <span id="active-trace-subtitle" class="breadcrumb-id kv-copyable" title="Click to copy trace ID" onclick="if(currentTraceId) copyText(currentTraceId, 'trace ID')">None selected</span>
                 </div>
-                <div style="display:flex; align-items:center; gap:10px;">
-                    <div class="stats-strip" id="active-trace-stats" style="display: none;">
-                        <div class="stat-item">
-                            <span class="stat-label">Steps</span>
-                            <span class="stat-value" id="stat-steps">0</span>
+                <div class="main-topbar-actions">
+                    <button class="btn btn-sm btn-secondary" id="compare-branches-btn" onclick="openDiffModal()" style="display:none;">
+                        <span id="icon-compare"></span>
+                        <span>Compare branches</span>
+                    </button>
+                    <button class="btn btn-sm btn-ghost" onclick="seedSampleTrace()">
+                        <span>Seed sample</span>
+                    </button>
+                    <button class="btn btn-sm btn-danger-text" id="delete-active-trace-btn" style="display:none;" onclick="requestDeleteTrace(currentTraceId)" title="Delete active trace">
+                        <span id="icon-delete-active"></span>
+                        <span>Delete</span>
+                    </button>
+                    <a href="https://github.com/Abdur-Rafay-AR/athar" target="_blank" rel="noopener" class="btn btn-icon" title="GitHub repository" aria-label="GitHub repository" id="icon-github"></a>
+                </div>
+            </header>
+
+            <div class="main-content" id="main-content">
+                <div class="trace-hero">
+                    <div class="trace-title-wrap">
+                        <h1 class="trace-title" id="active-trace-title">Select a trace</h1>
+                    </div>
+                </div>
+
+                <div class="stat-strip" id="active-trace-stats" style="display:none;">
+                    <div class="stat-card">
+                        <span class="stat-label">Steps</span>
+                        <span class="stat-val num" id="stat-steps">0</span>
+                        <span class="stat-sub" id="stat-steps-sub">1 branch</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Duration</span>
+                        <span class="stat-val num" id="stat-latency">0.000s</span>
+                        <span class="stat-sub" id="stat-latency-sub">0.000s avg per step</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Total cost</span>
+                        <span class="stat-val num" id="stat-cost">$0.0000</span>
+                        <span class="stat-sub" id="stat-cost-sub">Local SQLite WAL</span>
+                    </div>
+                </div>
+
+                <section class="waterfall-card" id="waterfall-card" style="display:none;">
+                    <div class="waterfall-head">
+                        <div class="waterfall-title-block">
+                            <span class="waterfall-title">Execution timeline</span>
+                            <span class="waterfall-sub" id="waterfall-sub">Click any step to inspect or replay</span>
                         </div>
-                        <div class="stat-item">
-                            <span class="stat-label">Latency</span>
-                            <span class="stat-value" id="stat-latency">0.00s</span>
-                        </div>
-                        <div class="stat-item">
-                            <span class="stat-label">Cost</span>
-                            <span class="stat-value" id="stat-cost">$0.00</span>
+                        <div class="waterfall-legend">
+                            <span class="legend-item" title="Original execution branch"><span class="legend-swatch" style="background:var(--bar-main-active);"></span>Main</span>
+                            <span class="legend-item" title="Replayed branch created from an edited step"><span class="legend-swatch" style="background:var(--accent);"></span>Forked</span>
+                            <span class="legend-item" title="Step raised an error"><span class="legend-swatch" style="background:var(--negative);"></span>Error</span>
                         </div>
                     </div>
-                    <button class="btn btn-secondary btn-danger-hover" id="delete-active-trace-btn" style="display:none;" onclick="deleteTraceConfirm(currentTraceId)" title="Delete active trace session">
-                        <span id="icon-delete-active"></span> Delete Run
-                    </button>
-                </div>
-            </div>
+                    <div class="waterfall-svg-wrap" id="waterfall-container"></div>
+                </section>
 
-            <div class="nodes-container" id="nodes-container">
-                <div class="empty-placeholder">
-                    <p>Pick a trace from the left or run your code instrumented with <code>@traced</code>.</p>
-                </div>
+                <section class="steps-section">
+                    <div class="steps-toolbar" id="steps-toolbar" style="display:none;">
+                        <span class="section-heading">Steps</span>
+                        <div class="branch-bar" id="branch-bar"></div>
+                    </div>
+                    <div id="nodes-container">
+                        <div class="empty-state">
+                            <p>Select a trace or instrument functions with <code>@traced</code></p>
+                        </div>
+                    </div>
+                </section>
             </div>
         </main>
 
-        <!-- Right: Inspector & Fork-and-Replay -->
-        <aside class="inspector-panel">
-            <div class="inspector-header">
-                <span class="sidebar-title"><span id="icon-inspector-title"></span> Step Inspector</span>
-                <span id="inspector-node-id" class="badge badge-main" style="display:none;"></span>
+        <!-- Right Step Inspector -->
+        <aside class="pane pane-inspector">
+            <div class="inspector-head">
+                <div class="inspector-tabs" id="inspector-tabs" style="display:none;">
+                    <button class="tab-btn active" id="tab-btn-inspect" onclick="switchInspectorTab('inspect')">Inspect</button>
+                    <button class="tab-btn" id="tab-btn-fork" onclick="switchInspectorTab('fork')">Edit &amp; replay</button>
+                </div>
+                <span id="inspector-placeholder-title" style="font-size:13px; font-weight:500; color:var(--text-primary);">Inspector</span>
+                <span id="inspector-node-id" class="inspector-node-id kv-copyable" style="display:none;" title="Click to copy step ID" onclick="if(selectedNode) copyText(selectedNode.node_id, 'step ID')"></span>
             </div>
-
-            <div class="inspector-content" id="inspector-content">
-                <div class="empty-placeholder">
-                    <p>Click any step in the timeline to inspect inputs, outputs, hashes, and initiate a fork-and-replay.</p>
+            <div class="inspector-body" id="inspector-content">
+                <div class="empty-state">
+                    <p>Select a step to inspect payloads and fork execution</p>
+                </div>
+            </div>
+            <div class="inspector-footer">
+                <div class="shortcut-group">
+                    <kbd class="keycap">j</kbd>
+                    <kbd class="keycap">k</kbd>
+                    <span>Step</span>
+                </div>
+                <div class="shortcut-group">
+                    <kbd class="keycap">/</kbd>
+                    <span>Search</span>
+                </div>
+                <div class="shortcut-group">
+                    <kbd class="keycap">Esc</kbd>
+                    <span>Close</span>
                 </div>
             </div>
         </aside>
     </div>
 
-    <!-- Lucide Icon Inline Helpers (Zero External Dependency, 100% Reliable Offline) -->
+    <!-- Branch Diff Modal -->
+    <div id="diff-modal-overlay" class="modal-overlay" onclick="if(event.target===this) closeDiffModal()">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <span class="modal-title">
+                    <span id="modal-icon-diff" style="display:inline-flex;"></span>
+                    <span>Compare branches</span>
+                </span>
+                <button class="btn btn-icon" onclick="closeDiffModal()" aria-label="Close" id="modal-icon-close"></button>
+            </div>
+            <div class="modal-toolbar">
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <span class="select-label">Base</span>
+                    <select id="diff-branch-a" onchange="runBranchDiff()" class="modal-select"></select>
+                </div>
+                <span style="color:var(--text-muted); font-size:13px;">→</span>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <span class="select-label">Target</span>
+                    <select id="diff-branch-b" onchange="runBranchDiff()" class="modal-select"></select>
+                </div>
+                <div style="margin-left:auto;">
+                    <button class="btn btn-sm btn-danger-text" id="diff-delete-branch-btn" onclick="deleteBranchFromDiff()">
+                        <span id="modal-icon-trash"></span>
+                        <span>Delete branch</span>
+                    </button>
+                </div>
+            </div>
+            <div id="diff-results-content" class="modal-body"></div>
+        </div>
+    </div>
+
+    <!-- Confirm Modal -->
+    <div id="confirm-modal-overlay" class="modal-overlay" onclick="if(event.target===this) resolveConfirm(false)">
+        <div class="modal-dialog" style="width:420px;">
+            <div class="modal-header">
+                <span id="confirm-title" class="modal-title">Confirm action</span>
+                <button class="btn btn-icon" onclick="resolveConfirm(false)" aria-label="Close" id="confirm-icon-close"></button>
+            </div>
+            <div style="padding:20px; font-size:13px; color:var(--text-secondary); line-height:1.5;" id="confirm-message"></div>
+            <div style="padding:12px 20px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:8px;">
+                <button class="btn btn-secondary" onclick="resolveConfirm(false)">Cancel</button>
+                <button class="btn btn-danger-solid" onclick="resolveConfirm(true)">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toast-container"></div>
+
     <script>
+        /* Uniform 16px Lucide icons with 1.5 stroke */
         const ICONS = {
-            'compare': '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><path d="M11 18H8a2 2 0 0 1-2-2V9"/></svg>',
-            'sparkles': '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>',
-            'refresh': '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>',
-            'github': '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>',
-            'layers': '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>',
-            'clock': '<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
-            'calendar': '<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>',
-            'branch': '<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" x2="6" y1="3" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>',
-            'fork': '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><path d="M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9"/><path d="M12 12v3"/></svg>',
-            'cpu': '<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></svg>',
-            'edit': '<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>',
-            'check': '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>',
-            'alert': '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>',
-            'loader': '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>',
-            'trash': '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>'
+            compare: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><path d="M11 18H8a2 2 0 0 1-2-2V9"/></svg>',
+            seed: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>',
+            refresh: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>',
+            github: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>',
+            search: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>',
+            fork: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><path d="M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9"/><path d="M12 12v3"/></svg>',
+            copy: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>',
+            trash: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>',
+            close: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>'
         };
 
         document.getElementById('icon-compare').innerHTML = ICONS.compare;
-        document.getElementById('icon-sparkles').innerHTML = ICONS.sparkles;
+        document.getElementById('icon-seed').innerHTML = ICONS.seed;
         document.getElementById('icon-refresh').innerHTML = ICONS.refresh;
         document.getElementById('icon-github').innerHTML = ICONS.github;
-        document.getElementById('icon-traces-title').innerHTML = ICONS.layers;
-        document.getElementById('icon-inspector-title').innerHTML = ICONS.edit;
-        const iconDelActive = document.getElementById('icon-delete-active');
-        if (iconDelActive) iconDelActive.innerHTML = ICONS.trash;
+        document.getElementById('icon-search').innerHTML = ICONS.search;
+        document.getElementById('icon-delete-active').innerHTML = ICONS.trash;
+        document.getElementById('modal-icon-diff').innerHTML = ICONS.compare;
+        document.getElementById('modal-icon-trash').innerHTML = ICONS.trash;
+        document.getElementById('modal-icon-close').innerHTML = ICONS.close;
+        document.getElementById('confirm-icon-close').innerHTML = ICONS.close;
+        document.getElementById('search-clear-btn').innerHTML = ICONS.close;
 
+        let allTraces = [];
         let currentTraceId = null;
         let currentNodes = [];
+        let activeBranchFilter = 'all';
         let selectedNode = null;
-
-        async function fetchTraces() {
-            try {
-                const res = await fetch('/api/traces');
-                const data = await res.json();
-                const container = document.getElementById('trace-list');
-                const countPill = document.getElementById('trace-count-pill');
-                
-                countPill.textContent = data.traces ? data.traces.length : 0;
-                container.innerHTML = '';
-
-                if (!data.traces || data.traces.length === 0) {
-                    container.innerHTML = `
-                        <div class="empty-placeholder">
-                            <p>No traces recorded yet.</p>
-                            <button class="btn btn-primary" onclick="seedSampleTrace()">${ICONS.sparkles} Seed Sample Trace</button>
-                        </div>
-                    `;
-                    return;
-                }
-
-                data.traces.forEach((trace) => {
-                    const card = document.createElement('div');
-                    card.className = `trace-card ${trace.trace_id === currentTraceId ? 'active' : ''}`;
-                    card.onclick = () => selectTrace(trace.trace_id, trace.name, trace);
-
-                    const dateStr = trace.created_at ? new Date(trace.created_at).toLocaleTimeString() : 'Recent';
-                    card.innerHTML = `
-                        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px;">
-                            <div class="trace-card-title" style="flex:1;">${escapeHtml(trace.name || trace.trace_id)}</div>
-                            <button class="btn-icon-danger" title="Delete run" onclick="event.stopPropagation(); deleteTraceConfirm('${escapeHtml(trace.trace_id)}')">
-                                ${ICONS.trash}
-                            </button>
-                        </div>
-                        <div class="trace-card-meta">
-                            <span>${ICONS.layers} ${trace.node_count || 0} steps</span>
-                            <span>${ICONS.clock} ${(trace.total_latency || 0).toFixed(2)}s</span>
-                            <span>${ICONS.calendar} ${dateStr}</span>
-                        </div>
-                    `;
-                    container.appendChild(card);
-                });
-
-                if (!currentTraceId && data.traces.length > 0) {
-                    selectTrace(data.traces[0].trace_id, data.traces[0].name, data.traces[0]);
-                }
-            } catch (err) {
-                console.error(err);
-                document.getElementById('trace-list').innerHTML = '<div class="empty-placeholder"><p>Error connecting to Athar API.</p></div>';
-            }
-        }
-
-        async function selectTrace(traceId, traceName, traceMeta) {
-            currentTraceId = traceId;
-            document.querySelectorAll('.trace-card').forEach(c => c.classList.remove('active'));
-            document.getElementById('active-trace-title').textContent = traceName || traceId;
-            document.getElementById('active-trace-subtitle').textContent = `ID: ${traceId}`;
-            document.getElementById('active-trace-stats').style.display = 'flex';
-            const delActiveBtn = document.getElementById('delete-active-trace-btn');
-            if (delActiveBtn) delActiveBtn.style.display = 'inline-flex';
-
-            try {
-                const res = await fetch(`/api/traces/${traceId}/nodes`);
-                const data = await res.json();
-                currentNodes = data.nodes || [];
-
-                let totalLat = 0;
-                let totalCost = 0;
-                currentNodes.forEach(n => {
-                    totalLat += (n.latency || 0);
-                    totalCost += (n.cost || 0);
-                });
-                document.getElementById('stat-steps').textContent = currentNodes.length;
-                document.getElementById('stat-latency').textContent = `${totalLat.toFixed(2)}s`;
-                document.getElementById('stat-cost').textContent = `$${totalCost.toFixed(4)}`;
-
-                const branchSet = new Set(currentNodes.map(n => n.branch_id || 'main'));
-                const diffBtn = document.getElementById('compare-branches-btn');
-                if (diffBtn) {
-                    diffBtn.style.display = branchSet.size > 1 ? 'inline-flex' : 'none';
-                }
-
-                renderNodes(currentNodes);
-            } catch (err) {
-                console.error(err);
-            }
-        }
-
-        function renderNodes(nodes) {
-            const container = document.getElementById('nodes-container');
-            container.innerHTML = '';
-
-            if (nodes.length === 0) {
-                container.innerHTML = '<div class="empty-placeholder"><p>No steps found in this trace.</p></div>';
-                return;
-            }
-
-            nodes.forEach((node, idx) => {
-                const card = document.createElement('div');
-                card.className = `node-step-card ${selectedNode && selectedNode.node_id === node.node_id ? 'selected' : ''}`;
-                card.onclick = () => inspectNode(node);
-
-                const isFork = node.branch_id && node.branch_id !== 'main';
-                const branchBadge = isFork 
-                    ? `<span class="badge badge-fork">${ICONS.branch} ${escapeHtml(node.branch_id)}</span>`
-                    : `<span class="badge badge-main">main</span>`;
-
-                card.innerHTML = `
-                    <div class="node-step-header">
-                        <span class="node-func-name">#${idx + 1} &nbsp;${escapeHtml(node.func_name)}</span>
-                        <div class="node-badge-group">
-                            ${branchBadge}
-                            <span class="badge badge-latency">${ICONS.clock} ${(node.latency || 0).toFixed(3)}s</span>
-                        </div>
-                    </div>
-                    <div class="node-preview-box">
-                        Hash: ${escapeHtml(node.step_hash ? node.step_hash.substring(0, 24) + '...' : 'none')}
-                    </div>
-                `;
-                container.appendChild(card);
-            });
-
-            if (nodes.length > 0 && !selectedNode) {
-                inspectNode(nodes[0]);
-            }
-        }
-
+        let inspectorTab = 'inspect';
         let liveRegistry = {};
+        let pendingConfirmResolver = null;
+
+        function formatLatency(value) {
+            return `${Number(value || 0).toFixed(3)}s`;
+        }
+
+        function formatCost(value, signed = false) {
+            const num = Number(value || 0);
+            const abs = Math.abs(num).toFixed(4);
+            if (num < 0) return `-$${abs}`;
+            if (signed && num > 0) return `+$${abs}`;
+            return `$${abs}`;
+        }
+
+        function showToast(message, isError = false) {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            el.className = `toast ${isError ? 'error' : ''}`;
+            el.textContent = message;
+            container.appendChild(el);
+            setTimeout(() => el.remove(), 3000);
+        }
+
+        function askConfirm(title, message) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            document.getElementById('confirm-modal-overlay').style.display = 'flex';
+            return new Promise((resolve) => {
+                pendingConfirmResolver = resolve;
+            });
+        }
+
+        function resolveConfirm(choice) {
+            document.getElementById('confirm-modal-overlay').style.display = 'none';
+            if (pendingConfirmResolver) {
+                pendingConfirmResolver(choice);
+                pendingConfirmResolver = null;
+            }
+        }
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function highlightJson(obj) {
+            const raw = JSON.stringify(obj, null, 2);
+            if (!raw) return '<span class="syn-null">null</span>';
+
+            const tokenRegex = /("(?:\\.|[^"\\])*"\s*:?|\b(?:true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g;
+            let result = '';
+            let lastIndex = 0;
+            let match;
+
+            while ((match = tokenRegex.exec(raw)) !== null) {
+                if (match.index > lastIndex) {
+                    result += escapeHtml(raw.slice(lastIndex, match.index));
+                }
+                const token = match[0];
+                if (token.startsWith('"')) {
+                    if (token.endsWith(':')) {
+                        const colonIdx = token.lastIndexOf(':');
+                        result += `<span class="syn-key">${escapeHtml(token.slice(0, colonIdx))}</span>${escapeHtml(token.slice(colonIdx))}`;
+                    } else {
+                        result += `<span class="syn-str">${escapeHtml(token)}</span>`;
+                    }
+                } else if (token === 'true' || token === 'false') {
+                    result += `<span class="syn-bool">${token}</span>`;
+                } else if (token === 'null') {
+                    result += `<span class="syn-null">${token}</span>`;
+                } else {
+                    result += `<span class="syn-num">${token}</span>`;
+                }
+                lastIndex = tokenRegex.lastIndex;
+            }
+
+            if (lastIndex < raw.length) {
+                result += escapeHtml(raw.slice(lastIndex));
+            }
+            return result;
+        }
+
+        function summarizePayload(val) {
+            if (val === null || val === undefined) return '—';
+            if (typeof val === 'string') return val;
+            if (typeof val !== 'object') return String(val);
+            const entries = Object.entries(val);
+            if (entries.length === 0) return '{}';
+            const [k, v] = entries[0];
+            const rendered = typeof v === 'string' ? `"${v}"` : JSON.stringify(v);
+            const suffix = entries.length > 1 ? ` (+${entries.length - 1})` : '';
+            return `${k}: ${rendered}${suffix}`;
+        }
+
+        async function copyText(text, label, buttonEl = null) {
+            try {
+                await navigator.clipboard.writeText(text);
+                showToast(`Copied ${label}`);
+                if (buttonEl) {
+                    const prev = buttonEl.textContent;
+                    buttonEl.textContent = 'Copied';
+                    setTimeout(() => { buttonEl.textContent = prev; }, 1400);
+                }
+            } catch {
+                showToast('Clipboard unavailable', true);
+            }
+        }
+
+        function onSearchInput() {
+            const input = document.getElementById('trace-search');
+            const hasVal = input.value.length > 0;
+            document.getElementById('search-shortcut').style.display = hasVal ? 'none' : 'inline-flex';
+            document.getElementById('search-clear-btn').style.display = hasVal ? 'inline-flex' : 'none';
+            renderTraceList();
+        }
+
+        function clearSearch() {
+            const input = document.getElementById('trace-search');
+            input.value = '';
+            onSearchInput();
+            input.focus();
+        }
 
         async function fetchRegistry() {
             try {
                 const res = await fetch('/api/registry');
                 const data = await res.json();
                 liveRegistry = data.registered_functions || {};
-            } catch (e) {}
-        }
-        fetchRegistry();
-
-        function inspectNode(node) {
-            selectedNode = node;
-            document.querySelectorAll('.node-step-card').forEach(c => c.classList.remove('selected'));
-            
-            const pill = document.getElementById('inspector-node-id');
-            pill.style.display = 'inline-block';
-            pill.textContent = node.node_id.substring(0, 10);
-
-            const isLiveCallable = liveRegistry[node.func_name] !== undefined || liveRegistry[node.func_name.replace(' (forked)', '')] !== undefined;
-            const liveBadge = isLiveCallable 
-                ? `<span class="badge" style="background:#0E2A22; color:#00D6A3; border:1px solid rgba(0, 214, 163, 0.35);">${ICONS.cpu} Live Callable</span>`
-                : `<span class="badge" style="background:#19232C; color:#94A3B8; border:1px solid #1B2632;">${ICONS.edit} State Mutation</span>`;
-
-            const isFork = node.branch_id && node.branch_id !== 'main';
-            const branchDeleteBtn = isFork
-                ? `<button class="btn btn-secondary btn-danger-hover" style="font-size:10.5px; padding:2px 8px; margin-left:6px;" onclick="deleteBranchConfirm('${escapeHtml(node.trace_id || currentTraceId)}', '${escapeHtml(node.branch_id)}')" title="Delete this branch and its steps">
-                     ${ICONS.trash} Delete Branch
-                   </button>`
-                : '';
-
-            const panel = document.getElementById('inspector-content');
-            panel.innerHTML = `
-                <div>
-                    <div class="inspector-section-title">Function &amp; Timing</div>
-                    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; gap:8px;">
-                        <span style="font-weight: 600; font-family: 'JetBrains Mono', monospace; font-size: 13px;">${escapeHtml(node.func_name)}</span>
-                        <div style="display:flex; align-items:center;">
-                            ${liveBadge}
-                            ${branchDeleteBtn}
-                        </div>
-                    </div>
-                    <p style="font-size: 11px; color: var(--text-dim); font-family: 'JetBrains Mono', monospace;">
-                        Latency: <strong style="color:var(--text-main);">${(node.latency || 0).toFixed(4)}s</strong> &nbsp;|&nbsp; Cost: <strong style="color:var(--text-main);">$${(node.cost || 0).toFixed(4)}</strong>
-                    </p>
-                </div>
-
-                <div>
-                    <div class="inspector-section-title">Inputs</div>
-                    <pre class="code-block">${escapeHtml(JSON.stringify(node.input_data, null, 2))}</pre>
-                </div>
-
-                <div>
-                    <div class="inspector-section-title">Output / Result</div>
-                    <pre class="code-block">${escapeHtml(JSON.stringify(node.output_data, null, 2))}</pre>
-                </div>
-
-                <div>
-                    <div class="inspector-section-title">Fork &amp; Replay from this step</div>
-                    <p style="font-size: 11.5px; color: var(--text-dim); margin-bottom: 8px;">
-                        ${isLiveCallable ? '<strong>Live Replay Enabled:</strong> Editing inputs will re-execute the real Python callable and record the output.' : 'Modify the input or state below and trigger a replay to fork execution without re-running earlier steps.'}
-                    </p>
-                    <textarea id="fork-mutation-textarea" class="mutation-input">${escapeHtml(JSON.stringify(node.input_data || node.state_snapshot || {}, null, 2))}</textarea>
-                    <div style="margin-top: 10px; display: flex; gap: 8px;">
-                        <button class="btn btn-primary" onclick="executeFork('${node.node_id}')">
-                            ${ICONS.fork} Execute Fork &amp; Replay
-                        </button>
-                    </div>
-                    <div id="replay-status-banner" style="margin-top:10px; display:none; padding:8px 12px; border-radius:var(--radius-md); font-size:11.5px; font-family:'JetBrains Mono', monospace;"></div>
-                </div>
-            `;
+            } catch {}
         }
 
-        async function executeFork(nodeId) {
-            const textarea = document.getElementById('fork-mutation-textarea');
-            const statusBanner = document.getElementById('replay-status-banner');
-            let parsedState;
+        async function fetchTraces() {
             try {
-                parsedState = JSON.parse(textarea.value);
+                const res = await fetch('/api/traces');
+                const data = await res.json();
+                allTraces = data.traces || [];
+                document.getElementById('trace-count-pill').textContent = allTraces.length;
+                renderTraceList();
+
+                if (!currentTraceId && allTraces.length > 0) {
+                    selectTrace(allTraces[0].trace_id, allTraces[0].name);
+                }
             } catch (err) {
-                alert('Invalid JSON in state mutation editor. Please check syntax.');
+                document.getElementById('trace-list').innerHTML =
+                    '<div class="empty-state"><p>Could not connect to Athar API</p></div>';
+            }
+        }
+
+        function renderTraceList() {
+            const container = document.getElementById('trace-list');
+            const query = (document.getElementById('trace-search').value || '').trim().toLowerCase();
+            const filtered = query
+                ? allTraces.filter(t => (t.name || '').toLowerCase().includes(query) || t.trace_id.toLowerCase().includes(query))
+                : allTraces;
+
+            container.innerHTML = '';
+
+            if (allTraces.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <p>No traces recorded</p>
+                        <button class="btn btn-primary" onclick="seedSampleTrace()">${ICONS.seed}<span>Seed sample</span></button>
+                    </div>`;
                 return;
             }
 
-            try {
-                if (statusBanner) {
-                    statusBanner.style.display = 'flex';
-                    statusBanner.style.alignItems = 'center';
-                    statusBanner.style.gap = '6px';
-                    statusBanner.style.background = '#141E28';
-                    statusBanner.style.color = '#00D6A3';
-                    statusBanner.innerHTML = `${ICONS.loader} Executing replay...`;
-                }
+            if (filtered.length === 0) {
+                container.innerHTML = '<div class="empty-state"><p>No matching traces</p></div>';
+                return;
+            }
 
-                const res = await fetch(`/api/replay/${nodeId}`, {
+            filtered.forEach((trace) => {
+                const row = document.createElement('div');
+                row.className = `trace-row ${trace.trace_id === currentTraceId ? 'active' : ''}`;
+                row.dataset.traceId = trace.trace_id;
+                row.onclick = () => selectTrace(trace.trace_id, trace.name);
+
+                const timeStr = trace.created_at
+                    ? new Date(trace.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                    : 'recent';
+                const stepCount = trace.node_count || 0;
+                const stepLabel = stepCount === 1 ? '1 step' : `${stepCount} steps`;
+
+                row.innerHTML = `
+                    <div class="trace-row-top">
+                        <span class="trace-row-title">${escapeHtml(trace.name || trace.trace_id)}</span>
+                        <button class="btn btn-danger-ghost trace-row-delete" title="Delete trace" aria-label="Delete trace" onclick="event.stopPropagation(); requestDeleteTrace('${escapeHtml(trace.trace_id)}')">
+                            ${ICONS.trash}
+                        </button>
+                    </div>
+                    <div class="trace-row-meta">
+                        <span>${stepLabel} · ${formatLatency(trace.total_latency)}</span>
+                        <span>${timeStr}</span>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        async function selectTrace(traceId, traceName) {
+            const isSameTrace = currentTraceId === traceId;
+            currentTraceId = traceId;
+            if (!isSameTrace) {
+                activeBranchFilter = 'all';
+                selectedNode = null;
+            }
+
+            document.querySelectorAll('.trace-row').forEach(r => {
+                r.classList.toggle('active', r.dataset.traceId === traceId);
+            });
+
+            document.getElementById('active-trace-title').textContent = traceName || traceId;
+            document.getElementById('active-trace-subtitle').textContent = traceId;
+            document.getElementById('active-trace-stats').style.display = 'grid';
+            document.getElementById('waterfall-card').style.display = 'flex';
+            document.getElementById('steps-toolbar').style.display = 'flex';
+            document.getElementById('delete-active-trace-btn').style.display = 'inline-flex';
+
+            try {
+                const res = await fetch(`/api/traces/${encodeURIComponent(traceId)}/nodes`);
+                const data = await res.json();
+                currentNodes = data.nodes || [];
+
+                const branches = Array.from(new Set(currentNodes.map(n => n.branch_id || 'main')));
+                const totalLat = currentNodes.reduce((acc, n) => acc + (n.latency || 0), 0);
+                const totalCost = currentNodes.reduce((acc, n) => acc + (n.cost || 0), 0);
+                const avgLat = currentNodes.length > 0 ? totalLat / currentNodes.length : 0;
+                const forkCount = currentNodes.filter(n => n.branch_id && n.branch_id !== 'main').length;
+
+                document.getElementById('stat-steps').textContent = currentNodes.length;
+                document.getElementById('stat-steps-sub').textContent = forkCount > 0
+                    ? `${branches.length} branches (${forkCount} forked)`
+                    : 'main branch';
+                document.getElementById('stat-steps-sub').className = `stat-sub ${forkCount > 0 ? 'is-accent' : ''}`;
+
+                document.getElementById('stat-latency').textContent = formatLatency(totalLat);
+                document.getElementById('stat-latency-sub').textContent = `${formatLatency(avgLat)} avg per step`;
+
+                document.getElementById('stat-cost').textContent = formatCost(totalCost);
+                const mainCost = currentNodes
+                    .filter(n => (n.branch_id || 'main') === 'main')
+                    .reduce((acc, n) => acc + (n.cost || 0), 0);
+                document.getElementById('stat-cost-sub').textContent = forkCount > 0
+                    ? `${formatCost(mainCost)} on main`
+                    : 'Local SQLite WAL';
+
+                document.getElementById('compare-branches-btn').style.display = branches.length > 1 ? 'inline-flex' : 'none';
+
+                renderBranchBar(branches);
+                renderWaterfall();
+                renderNodes();
+            } catch (err) {
+                showToast('Failed to load trace nodes', true);
+            }
+        }
+
+        /* Compute sequential + forked timings and render the SVG Execution Waterfall */
+        function computeWaterfallLayout(nodes) {
+            const byId = new Map();
+            const items = nodes.map((n, idx) => {
+                const item = {
+                    node: n,
+                    idx,
+                    start: 0,
+                    end: 0,
+                    dur: Math.max(0, Number(n.latency || 0)),
+                    parentItem: null,
+                    isFork: Boolean(n.branch_id && n.branch_id !== 'main'),
+                    hasErr: Boolean(n.output_data && typeof n.output_data === 'object' && n.output_data.error)
+                };
+                byId.set(n.node_id, item);
+                return item;
+            });
+
+            let mainCursor = 0;
+            items.forEach((item) => {
+                const n = item.node;
+                const forkedFromId = n.input_data && typeof n.input_data === 'object' ? n.input_data.forked_from : null;
+                const parentId = n.parent_node_id;
+
+                if (item.isFork) {
+                    const forkedOrig = forkedFromId ? byId.get(forkedFromId) : null;
+                    const parent = parentId ? byId.get(parentId) : null;
+                    if (parent) {
+                        item.start = parent.end;
+                        item.parentItem = parent;
+                    } else if (forkedOrig) {
+                        item.start = forkedOrig.start;
+                        item.parentItem = forkedOrig.parentItem;
+                    } else {
+                        item.start = 0;
+                    }
+                    item.end = item.start + item.dur;
+                } else {
+                    const parent = parentId ? byId.get(parentId) : null;
+                    item.start = parent ? parent.end : mainCursor;
+                    item.end = item.start + item.dur;
+                    item.parentItem = parent;
+                    mainCursor = Math.max(mainCursor, item.end);
+                }
+            });
+
+            const maxTime = Math.max(...items.map(i => i.end), 0.001);
+            return { items, maxTime };
+        }
+
+        function renderWaterfall() {
+            const container = document.getElementById('waterfall-container');
+            const sub = document.getElementById('waterfall-sub');
+            if (!currentNodes || currentNodes.length === 0) {
+                container.innerHTML = '';
+                return;
+            }
+
+            const { items, maxTime } = computeWaterfallLayout(currentNodes);
+            const branchSet = new Set(currentNodes.map(n => n.branch_id || 'main'));
+            sub.textContent = `${currentNodes.length} steps across ${branchSet.size} ${branchSet.size === 1 ? 'branch' : 'branches'} · ${formatLatency(maxTime)} span`;
+
+            const width = 660;
+            const labelW = 196;
+            const rightPad = 56;
+            const trackW = width - labelW - rightPad;
+            const topPad = 10;
+            const rowH = 34;
+            const axisH = 24;
+            const height = topPad + items.length * rowH + axisH;
+
+            const toX = (t) => labelW + (t / maxTime) * trackW;
+
+            /* 5 vertical time grid lines */
+            let gridSvg = '';
+            for (let g = 0; g <= 4; g++) {
+                const t = (maxTime * g) / 4;
+                const x = toX(t).toFixed(1);
+                gridSvg += `
+                    <line x1="${x}" y1="${topPad}" x2="${x}" y2="${topPad + items.length * rowH}" stroke="rgba(237,237,237,0.06)" stroke-width="1"/>
+                    <text x="${x}" y="${topPad + items.length * rowH + 16}" text-anchor="middle" class="wf-axis-text">${t.toFixed(2)}s</text>
+                `;
+            }
+
+            /* Branch connector curves from parent step end to child/fork start */
+            let connectorsSvg = '';
+            items.forEach((item) => {
+                if (!item.parentItem) return;
+                const p = item.parentItem;
+                const x1 = toX(p.end);
+                const y1 = topPad + p.idx * rowH + rowH / 2;
+                const x2 = toX(item.start);
+                const y2 = topPad + item.idx * rowH + rowH / 2;
+                const midY = (y1 + y2) / 2;
+                const stroke = item.isFork ? '#36c9a4' : 'rgba(237,237,237,0.20)';
+                const strokeOpacity = item.isFork ? '0.85' : '0.7';
+                const strokeDash = item.isFork ? '' : 'stroke-dasharray="2 2"';
+                const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${x1.toFixed(1)} ${midY.toFixed(1)}, ${x2.toFixed(1)} ${midY.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+                connectorsSvg += `<path d="${d}" fill="none" stroke="${stroke}" stroke-opacity="${strokeOpacity}" stroke-width="1.5" ${strokeDash}/>`;
+                if (item.isFork) {
+                    connectorsSvg += `<circle cx="${x1.toFixed(1)}" cy="${y1.toFixed(1)}" r="3.5" fill="#36c9a4" stroke="#19191b" stroke-width="1.5"/>`;
+                }
+            });
+
+            /* Step rows & duration bars */
+            let rowsSvg = '';
+            items.forEach((item) => {
+                const y = topPad + item.idx * rowH;
+                const cy = y + rowH / 2;
+                const xStart = toX(item.start);
+                const rawW = toX(item.end) - xStart;
+                const barW = Math.max(8, rawW);
+                const isSelected = selectedNode && selectedNode.node_id === item.node.node_id;
+                const dimmed = activeBranchFilter !== 'all' && (item.node.branch_id || 'main') !== activeBranchFilter;
+
+                let barRole = 'main';
+                let barColor = isSelected ? '#7e7e8a' : '#5a5a64';
+                if (item.hasErr) { barRole = 'err'; barColor = '#e5484d'; }
+                else if (item.isFork) { barRole = 'fork'; barColor = '#36c9a4'; }
+
+                const rawName = item.node.func_name || '';
+                const shortName = rawName.length > 22 ? rawName.slice(0, 21) + '…' : rawName;
+                const durLabel = formatLatency(item.dur);
+
+                rowsSvg += `
+                    <g class="wf-row-group ${isSelected ? 'selected' : ''}" data-node-id="${escapeHtml(item.node.node_id)}" style="opacity:${dimmed ? 0.35 : 1}" onclick="inspectNodeById('${escapeHtml(item.node.node_id)}')">
+                        <title>Step ${item.idx + 1}: ${escapeHtml(item.node.func_name)} (${escapeHtml(item.node.branch_id || 'main')}) · ${durLabel} · ${formatCost(item.node.cost)} — Click to inspect</title>
+                        <rect class="wf-row-bg" x="0" y="${y}" width="${width}" height="${rowH}" rx="6"/>
+                        <text class="wf-label" x="8" y="${cy + 4}">${item.idx + 1}. ${escapeHtml(shortName)}</text>
+                        <rect class="wf-bar" data-role="${barRole}" x="${xStart.toFixed(1)}" y="${cy - 6}" width="${barW.toFixed(1)}" height="12" rx="4" fill="${barColor}" fill-opacity="${isSelected ? '1' : '0.82'}"/>
+                        <text class="wf-axis-text" x="${(xStart + barW + 8).toFixed(1)}" y="${cy + 4}">${durLabel}</text>
+                    </g>
+                `;
+            });
+
+            container.innerHTML = `
+                <svg class="waterfall-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Execution waterfall">
+                    ${gridSvg}
+                    ${connectorsSvg}
+                    ${rowsSvg}
+                </svg>
+            `;
+        }
+
+        function inspectNodeById(nodeId) {
+            const node = currentNodes.find(n => n.node_id === nodeId);
+            if (node) inspectNode(node);
+        }
+
+        function renderBranchBar(branches) {
+            const bar = document.getElementById('branch-bar');
+            if (branches.length <= 1) {
+                bar.style.display = 'none';
+                bar.innerHTML = '';
+                return;
+            }
+            bar.style.display = 'flex';
+            const items = ['all', ...branches];
+            bar.innerHTML = items.map(b => {
+                const isForkBranch = b !== 'all' && b !== 'main';
+                const label = b === 'all' ? `All (${currentNodes.length})` : escapeHtml(b);
+                const dot = b !== 'all' ? `<span class="branch-dot ${isForkBranch ? 'is-fork' : ''}"></span>` : '';
+                const active = activeBranchFilter === b ? 'active' : '';
+                return `<button class="branch-pill ${active}" onclick="setBranchFilter('${escapeHtml(b)}')">${dot}<span>${label}</span></button>`;
+            }).join('');
+        }
+
+        function setBranchFilter(branch) {
+            activeBranchFilter = branch;
+            const branches = Array.from(new Set(currentNodes.map(n => n.branch_id || 'main')));
+            renderBranchBar(branches);
+            renderWaterfall();
+            renderNodes();
+        }
+
+        function getVisibleNodes() {
+            if (activeBranchFilter === 'all') return currentNodes;
+            return currentNodes.filter(n => (n.branch_id || 'main') === activeBranchFilter);
+        }
+
+        function renderNodes() {
+            const container = document.getElementById('nodes-container');
+            const nodes = getVisibleNodes();
+            container.innerHTML = '';
+
+            if (nodes.length === 0) {
+                container.innerHTML = '<div class="empty-state"><p>No steps in this view</p></div>';
+                return;
+            }
+
+            const table = document.createElement('div');
+            table.className = 'steps-table';
+            table.innerHTML = `
+                <div class="steps-table-head">
+                    <span>#</span>
+                    <span>Step</span>
+                    <span>Branch</span>
+                    <span class="steps-table-head-num">Time</span>
+                    <span class="steps-table-head-num step-cost-col">Cost</span>
+                </div>
+            `;
+
+            nodes.forEach((node, idx) => {
+                const isFork = node.branch_id && node.branch_id !== 'main';
+                const hasErr = Boolean(node.output_data && typeof node.output_data === 'object' && node.output_data.error);
+                const isSelected = selectedNode && selectedNode.node_id === node.node_id;
+
+                const row = document.createElement('div');
+                row.className = `step-row ${isFork ? 'is-fork' : ''} ${hasErr ? 'has-error' : ''} ${isSelected ? 'selected' : ''}`;
+                row.dataset.nodeId = node.node_id;
+                row.onclick = () => inspectNode(node);
+
+                const branchText = hasErr ? 'error' : (node.branch_id || 'main');
+                const branchClass = hasErr ? 'is-err' : (isFork ? 'is-fork' : '');
+                const inSummary = summarizePayload(node.input_data);
+                const outSummary = summarizePayload(node.output_data);
+
+                row.innerHTML = `
+                    <div class="step-index-col">
+                        <span class="step-status-dot"></span>
+                        <span>${idx + 1}</span>
+                    </div>
+                    <div class="step-main-col">
+                        <span class="step-fn">${escapeHtml(node.func_name)}</span>
+                        <span class="step-preview">${escapeHtml(inSummary)} → ${escapeHtml(outSummary)}</span>
+                    </div>
+                    <div class="step-branch-col ${branchClass}">${escapeHtml(branchText)}</div>
+                    <div class="step-num-col">${formatLatency(node.latency)}</div>
+                    <div class="step-num-col step-cost-col">${formatCost(node.cost)}</div>
+                `;
+                table.appendChild(row);
+            });
+
+            container.appendChild(table);
+
+            if (!selectedNode || !nodes.some(n => n.node_id === selectedNode.node_id)) {
+                inspectNode(nodes[0]);
+            }
+        }
+
+        function switchInspectorTab(tab) {
+            inspectorTab = tab;
+            document.getElementById('tab-btn-inspect').classList.toggle('active', tab === 'inspect');
+            document.getElementById('tab-btn-fork').classList.toggle('active', tab === 'fork');
+            if (selectedNode) renderInspectorBody(selectedNode);
+        }
+
+        function inspectNode(node) {
+            selectedNode = node;
+            document.querySelectorAll('.step-row').forEach(r => {
+                r.classList.toggle('selected', r.dataset.nodeId === node.node_id);
+            });
+            document.querySelectorAll('.wf-row-group').forEach(g => {
+                const isMatch = g.dataset.nodeId === node.node_id;
+                g.classList.toggle('selected', isMatch);
+                const bar = g.querySelector('.wf-bar');
+                if (bar) {
+                    bar.setAttribute('fill-opacity', isMatch ? '1' : '0.82');
+                    if (bar.dataset.role === 'main') {
+                        bar.setAttribute('fill', isMatch ? '#7e7e8a' : '#5a5a64');
+                    }
+                }
+            });
+
+            const pill = document.getElementById('inspector-node-id');
+            pill.style.display = 'inline-block';
+            pill.textContent = node.node_id.substring(0, 12);
+            document.getElementById('inspector-placeholder-title').style.display = 'none';
+            document.getElementById('inspector-tabs').style.display = 'flex';
+
+            renderInspectorBody(node);
+        }
+
+        function renderInspectorBody(node) {
+            const body = document.getElementById('inspector-content');
+            const isLive = liveRegistry[node.func_name] !== undefined || liveRegistry[node.func_name.replace(' (forked)', '')] !== undefined;
+            const isFork = node.branch_id && node.branch_id !== 'main';
+            const modeLabel = isLive
+                ? 'Live Python function · re-runs on replay'
+                : 'Saved snapshot · logs edit as a new branch';
+            const modeClass = isLive ? 'is-live' : '';
+            const branchDeleteBtn = isFork
+                ? `<button class="btn btn-sm btn-danger-text" onclick="requestDeleteBranch('${escapeHtml(node.trace_id || currentTraceId)}', '${escapeHtml(node.branch_id)}')">${ICONS.trash}<span>Delete</span></button>`
+                : '';
+
+            if (inspectorTab === 'fork') {
+                const defaultPayload = JSON.stringify(node.input_data || node.state_snapshot || {}, null, 2);
+                const runLabel = isLive ? 'Replay as new branch' : 'Save as new branch';
+                body.innerHTML = `
+                    <div class="inspector-step-bar">
+                        <div class="inspector-step-title">
+                            <span class="inspector-step-fn">${escapeHtml(node.func_name)}</span>
+                            <span class="inspector-mode-text ${modeClass}">${modeLabel}</span>
+                        </div>
+                    </div>
+                    <p style="font-size:13px; color:var(--text-secondary); line-height:1.5;">
+                        ${isLive
+                            ? 'Change the input JSON below to re-run this Python function on a new branch without re-running earlier steps.'
+                            : 'This step is offline (no active Python callable attached). Editing the JSON saves a new branch snapshot for comparison.'}
+                    </p>
+                    <div class="payload-block">
+                        <div class="section-head">
+                            <span class="section-label">New branch name (optional)</span>
+                        </div>
+                        <input id="fork-branch-name" class="form-input" type="text" placeholder="Auto-named if left blank" />
+                    </div>
+                    <div class="payload-block">
+                        <div class="section-head">
+                            <span class="section-label">Input JSON</span>
+                            <div style="display:flex; align-items:center; gap:4px;">
+                                <button class="btn btn-sm btn-ghost" onclick="resetForkJson()">Reset</button>
+                                <button class="btn btn-sm btn-ghost" onclick="formatForkJson()">Format</button>
+                            </div>
+                        </div>
+                        <textarea id="fork-mutation-textarea" class="mutation-input" oninput="validateForkJson()">${escapeHtml(defaultPayload)}</textarea>
+                        <div id="fork-json-error" class="json-validation-msg"></div>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <button class="btn btn-primary" id="run-fork-btn" onclick="executeFork('${escapeHtml(node.node_id)}')">
+                            ${ICONS.fork}
+                            <span>${runLabel}</span>
+                        </button>
+                        <button class="btn btn-secondary" onclick="switchInspectorTab('inspect')">Cancel</button>
+                    </div>
+                    <div id="replay-status-banner" class="status-banner"></div>
+                `;
+                return;
+            }
+
+            const inputRaw = JSON.stringify(node.input_data, null, 2);
+            const outputRaw = JSON.stringify(node.output_data, null, 2);
+            const hasSnapshot = node.state_snapshot && Object.keys(node.state_snapshot).length > 0;
+            const snapshotRaw = hasSnapshot ? JSON.stringify(node.state_snapshot, null, 2) : '';
+
+            body.innerHTML = `
+                <div class="inspector-step-bar">
+                    <div class="inspector-step-title">
+                        <span class="inspector-step-fn">${escapeHtml(node.func_name)}</span>
+                        <span class="inspector-mode-text ${modeClass}">${modeLabel}</span>
+                    </div>
+                    <div class="inspector-step-actions">
+                        ${branchDeleteBtn}
+                        <button class="btn btn-sm btn-secondary" onclick="switchInspectorTab('fork')">
+                            ${ICONS.fork}
+                            <span>Edit &amp; replay</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="meta-strip">
+                    <div class="kv-item">
+                        <div class="kv-label">Duration</div>
+                        <div class="kv-value">${formatLatency(node.latency)}</div>
+                    </div>
+                    <div class="kv-item">
+                        <div class="kv-label">Cost</div>
+                        <div class="kv-value">${formatCost(node.cost)}</div>
+                    </div>
+                    <div class="kv-item">
+                        <div class="kv-label">Branch</div>
+                        <div class="kv-value" style="${isFork ? 'color:var(--accent);' : ''}">${escapeHtml(node.branch_id || 'main')}</div>
+                    </div>
+                    <div class="kv-item">
+                        <div class="kv-label">Step hash</div>
+                        <div class="kv-value ${node.step_hash ? 'kv-copyable' : ''}" id="step-hash-val" title="${node.step_hash ? 'Click to copy full hash: ' + escapeHtml(node.step_hash) : ''}">
+                            ${escapeHtml(node.step_hash ? node.step_hash.substring(0, 14) + '…' : 'none')}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="payload-block">
+                    <div class="section-head">
+                        <span class="section-label">Input</span>
+                        <button class="btn btn-sm btn-ghost" id="copy-input-btn">Copy</button>
+                    </div>
+                    <pre class="json-view">${highlightJson(node.input_data)}</pre>
+                </div>
+
+                <div class="payload-block">
+                    <div class="section-head">
+                        <span class="section-label">Output</span>
+                        <button class="btn btn-sm btn-ghost" id="copy-output-btn">Copy</button>
+                    </div>
+                    <pre class="json-view">${highlightJson(node.output_data)}</pre>
+                </div>
+
+                ${hasSnapshot ? `
+                <div class="payload-block">
+                    <div class="section-head">
+                        <span class="section-label">State snapshot</span>
+                        <button class="btn btn-sm btn-ghost" id="copy-snapshot-btn">Copy</button>
+                    </div>
+                    <pre class="json-view">${highlightJson(node.state_snapshot)}</pre>
+                </div>` : ''}
+            `;
+
+            document.getElementById('copy-input-btn').onclick = (e) => copyText(inputRaw, 'input', e.currentTarget);
+            document.getElementById('copy-output-btn').onclick = (e) => copyText(outputRaw, 'output', e.currentTarget);
+            if (hasSnapshot) {
+                document.getElementById('copy-snapshot-btn').onclick = (e) => copyText(snapshotRaw, 'state snapshot', e.currentTarget);
+            }
+            if (node.step_hash) {
+                document.getElementById('step-hash-val').onclick = () => copyText(node.step_hash, 'step hash');
+            }
+        }
+
+        function validateForkJson() {
+            const ta = document.getElementById('fork-mutation-textarea');
+            const errEl = document.getElementById('fork-json-error');
+            const runBtn = document.getElementById('run-fork-btn');
+            if (!ta || !errEl || !runBtn) return true;
+            try {
+                JSON.parse(ta.value);
+                ta.classList.remove('is-invalid');
+                errEl.classList.remove('visible');
+                errEl.textContent = '';
+                runBtn.disabled = false;
+                return true;
+            } catch (err) {
+                ta.classList.add('is-invalid');
+                errEl.classList.add('visible');
+                errEl.textContent = `Invalid JSON: ${err.message}`;
+                runBtn.disabled = true;
+                return false;
+            }
+        }
+
+        function resetForkJson() {
+            if (!selectedNode) return;
+            const ta = document.getElementById('fork-mutation-textarea');
+            if (!ta) return;
+            ta.value = JSON.stringify(selectedNode.input_data || selectedNode.state_snapshot || {}, null, 2);
+            validateForkJson();
+        }
+
+        function formatForkJson() {
+            const ta = document.getElementById('fork-mutation-textarea');
+            try {
+                ta.value = JSON.stringify(JSON.parse(ta.value), null, 2);
+                validateForkJson();
+            } catch {
+                validateForkJson();
+            }
+        }
+
+        async function executeFork(nodeId) {
+            if (!validateForkJson()) return;
+            const textarea = document.getElementById('fork-mutation-textarea');
+            const branchInput = document.getElementById('fork-branch-name');
+            const banner = document.getElementById('replay-status-banner');
+            const runBtn = document.getElementById('run-fork-btn');
+
+            const parsedState = JSON.parse(textarea.value);
+            const branchName = (branchInput && branchInput.value.trim()) || `fork_${Math.floor(Math.random() * 900 + 100)}`;
+
+            if (runBtn) runBtn.disabled = true;
+            banner.className = 'status-banner info';
+            banner.textContent = 'Creating branch...';
+
+            try {
+                const res = await fetch(`/api/replay/${encodeURIComponent(nodeId)}`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        new_state: parsedState,
-                        branch_name: `fork_${Math.floor(Math.random() * 1000)}`
-                    })
+                    body: JSON.stringify({ new_state: parsedState, branch_name: branchName })
                 });
                 const resData = await res.json();
                 if (res.ok) {
-                    const mode = resData.data ? resData.data.execution_mode : 'completed';
-                    if (statusBanner) {
-                        statusBanner.style.background = '#0E2A22';
-                        statusBanner.style.color = '#1affc4';
-                        statusBanner.innerHTML = `${ICONS.check} <strong>Replay Succeeded (${mode})</strong>`;
-                    }
+                    const newNodeId = resData.data && resData.data.new_node_id;
+                    showToast(`Created branch ${branchName}`);
+                    inspectorTab = 'inspect';
+                    document.getElementById('tab-btn-inspect').classList.add('active');
+                    document.getElementById('tab-btn-fork').classList.remove('active');
                     await selectTrace(currentTraceId, document.getElementById('active-trace-title').textContent);
-                } else {
-                    if (statusBanner) {
-                        statusBanner.style.background = '#2E141B';
-                        statusBanner.style.color = '#F87171';
-                        statusBanner.innerHTML = `${ICONS.alert} Failed: ${escapeHtml(resData.detail)}`;
+                    if (newNodeId) {
+                        const createdNode = currentNodes.find(n => n.node_id === newNodeId);
+                        if (createdNode) inspectNode(createdNode);
                     }
+                } else {
+                    banner.className = 'status-banner error';
+                    banner.textContent = `Failed: ${resData.detail || 'Unknown error'}`;
+                    if (runBtn) runBtn.disabled = false;
                 }
             } catch (err) {
-                alert(`Error executing fork: ${err.message}`);
+                banner.className = 'status-banner error';
+                banner.textContent = `Error: ${err.message}`;
+                if (runBtn) runBtn.disabled = false;
             }
         }
 
@@ -856,45 +2350,91 @@
                 const data = await res.json();
                 await fetchTraces();
                 if (data.trace_id) {
-                    selectTrace(data.trace_id, "Multi-Agent Market Analysis");
+                    selectTrace(data.trace_id, 'Multi-Agent Market Analysis');
+                    showToast('Seeded sample trace');
                 }
             } catch (err) {
-                alert('Failed to seed sample trace: ' + err.message);
+                showToast(`Failed to seed sample: ${err.message}`, true);
             }
         }
 
-        function escapeHtml(str) {
-            if (!str) return '';
-            return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#039;');
+        async function requestDeleteTrace(traceId) {
+            if (!traceId) return;
+            const ok = await askConfirm('Delete trace', `Permanently delete trace "${traceId}" and all its steps?`);
+            if (!ok) return;
+
+            try {
+                const res = await fetch(`/api/traces/${encodeURIComponent(traceId)}`, { method: 'DELETE' });
+                if (res.ok) {
+                    if (currentTraceId === traceId) {
+                        currentTraceId = null;
+                        currentNodes = [];
+                        selectedNode = null;
+                        document.getElementById('active-trace-title').textContent = 'Select a trace';
+                        document.getElementById('active-trace-subtitle').textContent = 'None selected';
+                        document.getElementById('active-trace-stats').style.display = 'none';
+                        document.getElementById('waterfall-card').style.display = 'none';
+                        document.getElementById('steps-toolbar').style.display = 'none';
+                        document.getElementById('delete-active-trace-btn').style.display = 'none';
+                        document.getElementById('compare-branches-btn').style.display = 'none';
+                        document.getElementById('branch-bar').style.display = 'none';
+                        document.getElementById('inspector-tabs').style.display = 'none';
+                        document.getElementById('inspector-placeholder-title').style.display = 'inline';
+                        document.getElementById('inspector-node-id').style.display = 'none';
+                        document.getElementById('nodes-container').innerHTML = '<div class="empty-state"><p>Select a trace or instrument functions with <code>@traced</code></p></div>';
+                        document.getElementById('inspector-content').innerHTML = '<div class="empty-state"><p>Select a step to inspect payloads and fork execution</p></div>';
+                    }
+                    showToast('Trace deleted');
+                    await fetchTraces();
+                } else {
+                    const errData = await res.json();
+                    showToast(errData.detail || 'Failed to delete trace', true);
+                }
+            } catch (err) {
+                showToast(err.message, true);
+            }
+        }
+
+        async function requestDeleteBranch(traceId, branchId) {
+            if (!traceId || !branchId || branchId === 'main') {
+                showToast("Cannot delete the 'main' branch", true);
+                return;
+            }
+            const ok = await askConfirm('Delete branch', `Permanently delete branch "${branchId}" and its steps?`);
+            if (!ok) return;
+
+            try {
+                const res = await fetch(`/api/traces/${encodeURIComponent(traceId)}/branches/${encodeURIComponent(branchId)}`, { method: 'DELETE' });
+                if (res.ok) {
+                    closeDiffModal();
+                    selectedNode = null;
+                    if (activeBranchFilter === branchId) activeBranchFilter = 'all';
+                    showToast(`Deleted branch ${branchId}`);
+                    await selectTrace(traceId, document.getElementById('active-trace-title').textContent);
+                } else {
+                    const errData = await res.json();
+                    showToast(errData.detail || 'Failed to delete branch', true);
+                }
+            } catch (err) {
+                showToast(err.message, true);
+            }
         }
 
         function openDiffModal() {
-            const branchSet = Array.from(new Set(currentNodes.map(n => n.branch_id || 'main')));
+            const branches = Array.from(new Set(currentNodes.map(n => n.branch_id || 'main')));
             const selA = document.getElementById('diff-branch-a');
             const selB = document.getElementById('diff-branch-b');
             selA.innerHTML = '';
             selB.innerHTML = '';
 
-            branchSet.forEach(b => {
-                const optA = document.createElement('option');
-                optA.value = b;
-                optA.textContent = b;
-                selA.appendChild(optA);
-
-                const optB = document.createElement('option');
-                optB.value = b;
-                optB.textContent = b;
-                selB.appendChild(optB);
+            branches.forEach(b => {
+                selA.add(new Option(b, b));
+                selB.add(new Option(b, b));
             });
 
-            if (branchSet.length > 1) {
-                selA.value = branchSet[0];
-                selB.value = branchSet[1];
+            if (branches.length > 1) {
+                selA.value = branches[0];
+                selB.value = branches[1];
             }
 
             document.getElementById('diff-modal-overlay').style.display = 'flex';
@@ -905,177 +2445,147 @@
             document.getElementById('diff-modal-overlay').style.display = 'none';
         }
 
+        function formatDiffText(text) {
+            const normalized = text
+                .replace(/^(--- [^\n]+?)(\+\+\+ )/m, '$1\n$2')
+                .replace(/(\+\+\+ [^\n]+?)(@@ )/m, '$1\n$2')
+                .replace(/(@@ [^@\n]+? @@)([^\n])/g, '$1\n$2');
+
+            return normalized.split('\n').map(line => {
+                const esc = escapeHtml(line);
+                if (line.startsWith('--- ') || line.startsWith('+++ ')) return `<span class="diff-line diff-line-meta">${esc}</span>`;
+                if (line.startsWith('@@')) return `<span class="diff-line diff-line-hunk">${esc}</span>`;
+                if (line.startsWith('+')) return `<span class="diff-line diff-line-add">${esc}</span>`;
+                if (line.startsWith('-')) return `<span class="diff-line diff-line-del">${esc}</span>`;
+                return `<span class="diff-line">${esc}</span>`;
+            }).join('');
+        }
+
         async function runBranchDiff() {
             const selA = document.getElementById('diff-branch-a').value;
             const selB = document.getElementById('diff-branch-b').value;
             if (!currentTraceId || !selA || !selB) return;
 
+            const delBtn = document.getElementById('diff-delete-branch-btn');
+            delBtn.style.display = selB === 'main' ? 'none' : 'inline-flex';
+
             const contentArea = document.getElementById('diff-results-content');
-            contentArea.innerHTML = '<div style="padding:20px; text-align:center; color:var(--text-dim);">' + ICONS.loader + ' Calculating branch delta...</div>';
+            if (selA === selB) {
+                contentArea.innerHTML = '<div style="padding:32px; text-align:center; color:var(--text-muted); font-size:13px;">Choose two different branches above to see what changed.</div>';
+                return;
+            }
+
+            contentArea.innerHTML = '<div style="padding:24px; text-align:center; color:var(--text-muted);">Computing diff...</div>';
 
             try {
-                const res = await fetch(`/api/traces/${currentTraceId}/diff?branch_a=${encodeURIComponent(selA)}&branch_b=${encodeURIComponent(selB)}`);
+                const res = await fetch(`/api/traces/${encodeURIComponent(currentTraceId)}/diff?branch_a=${encodeURIComponent(selA)}&branch_b=${encodeURIComponent(selB)}`);
                 const data = await res.json();
                 if (!res.ok) {
-                    contentArea.innerHTML = `<div style="padding:20px; color:#F87171;">Error: ${escapeHtml(data.detail)}</div>`;
+                    contentArea.innerHTML = `<div style="padding:20px; color:var(--negative);">Error: ${escapeHtml(data.detail)}</div>`;
                     return;
                 }
 
-                const summary = data.summary;
-                const latDelta = summary.delta_latency;
-                const costDelta = summary.delta_cost;
+                const s = data.summary;
+                const latSign = s.delta_latency > 0 ? '+' : '';
+                const latColor = s.delta_latency <= 0 ? 'var(--positive)' : 'var(--accent)';
+                const costColor = s.delta_cost <= 0 ? 'var(--positive)' : 'var(--negative)';
+                const latHint = s.delta_latency < 0 ? `${formatLatency(Math.abs(s.delta_latency))} faster` : (s.delta_latency > 0 ? `${formatLatency(s.delta_latency)} slower` : 'Same duration');
+                const costHint = s.delta_cost < 0 ? `${formatCost(Math.abs(s.delta_cost))} cheaper` : (s.delta_cost > 0 ? `${formatCost(s.delta_cost)} more` : 'Same cost');
 
-                const latColor = latDelta <= 0 ? '#00D6A3' : '#FB923C';
-                const latSign = latDelta > 0 ? '+' : '';
-                const costColor = costDelta <= 0 ? '#00D6A3' : '#F87171';
-                const costSign = costDelta > 0 ? '+' : '';
-
-                let stepsHtml = '';
-                data.step_diffs.forEach(sd => {
-                    const diffText = sd.output_diff || (sd.is_identical ? '(Outputs are identical)' : 'No common output');
-                    const diffColor = sd.is_identical ? '#94A3B8' : '#00D6A3';
-
-                    stepsHtml += `
-                        <div style="background:#06090D; border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:10px 12px; margin-bottom:10px;">
-                            <div style="display:flex; justify-content:space-between; margin-bottom:6px; font-size:12px; font-weight:600;">
-                                <span>Step #${sd.index}: ${escapeHtml(sd.step_a ? sd.step_a.func_name : '')} vs ${escapeHtml(sd.step_b ? sd.step_b.func_name : '')}</span>
-                                <span style="font-size:10px; color:${diffColor}">${sd.is_identical ? 'Identical' : 'Divergent'}</span>
+                const stepsHtml = data.step_diffs.map(sd => {
+                    const diffBody = sd.output_diff
+                        ? formatDiffText(sd.output_diff)
+                        : `<span class="diff-line diff-line-meta">${escapeHtml(sd.is_identical ? 'Outputs are identical' : 'Step exists on one branch only')}</span>`;
+                    const badge = sd.is_identical
+                        ? '<span style="font-family:var(--font-mono); font-size:12px; color:var(--text-muted);">Identical</span>'
+                        : '<span style="font-family:var(--font-mono); font-size:12px; color:var(--accent);">Changed</span>';
+                    return `
+                        <div class="diff-card">
+                            <div class="diff-card-head">
+                                <span class="diff-card-title">
+                                    #${sd.index} ${escapeHtml(sd.step_a ? sd.step_a.func_name : '—')} vs ${escapeHtml(sd.step_b ? sd.step_b.func_name : '—')}
+                                </span>
+                                ${badge}
                             </div>
-                            <pre class="code-block" style="max-height:120px; margin:0;">${escapeHtml(diffText)}</pre>
+                            <pre class="diff-view">${diffBody}</pre>
                         </div>
                     `;
-                });
+                }).join('');
 
                 contentArea.innerHTML = `
-                    <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; margin-bottom:16px;">
-                        <div style="background:#141C24; border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:10px 12px;">
-                            <div class="stat-label">&Delta; Latency</div>
-                            <div style="font-size:16px; font-weight:700; color:${latColor}; font-family:'JetBrains Mono';">${latSign}${latDelta.toFixed(3)}s</div>
+                    <div class="meta-strip" style="grid-template-columns:repeat(4, minmax(0, 1fr)); margin-bottom:20px;">
+                        <div class="kv-item">
+                            <div class="kv-label">Time difference</div>
+                            <div class="kv-value" style="color:${latColor};" title="${latHint}">${latSign}${formatLatency(s.delta_latency)}</div>
                         </div>
-                        <div style="background:#141C24; border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:10px 12px;">
-                            <div class="stat-label">&Delta; Cost</div>
-                            <div style="font-size:16px; font-weight:700; color:${costColor}; font-family:'JetBrains Mono';">${costSign}$${costDelta.toFixed(4)}</div>
+                        <div class="kv-item">
+                            <div class="kv-label">Cost difference</div>
+                            <div class="kv-value" style="color:${costColor};" title="${costHint}">${formatCost(s.delta_cost, true)}</div>
                         </div>
-                        <div style="background:#141C24; border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:10px 12px;">
-                            <div class="stat-label">Steps (A / B)</div>
-                            <div style="font-size:16px; font-weight:700; color:#F1F5F9; font-family:'JetBrains Mono';">${summary.steps_branch_a} / ${summary.steps_branch_b}</div>
+                        <div class="kv-item">
+                            <div class="kv-label">Steps (Base / Target)</div>
+                            <div class="kv-value">${s.steps_branch_a} / ${s.steps_branch_b}</div>
                         </div>
-                        <div style="background:#141C24; border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:10px 12px;">
-                            <div class="stat-label">Fork Point</div>
-                            <div style="font-size:13px; font-weight:600; color:#00D6A3; font-family:'JetBrains Mono'; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${summary.fork_point ? escapeHtml(summary.fork_point.func_name) : 'Root'}</div>
+                        <div class="kv-item">
+                            <div class="kv-label">Split from</div>
+                            <div class="kv-value">${s.fork_point ? escapeHtml(s.fork_point.func_name) : 'Start'}</div>
                         </div>
                     </div>
-                    <div>
-                        <div class="inspector-section-title">Step-by-Step Output Diff</div>
-                        ${stepsHtml}
-                    </div>
+                    <div class="section-head" style="margin-bottom:12px;"><span class="section-label">Output changes by step</span></div>
+                    ${stepsHtml}
                 `;
             } catch (err) {
-                contentArea.innerHTML = `<div style="padding:20px; color:#F87171;">Error: ${err.message}</div>`;
-            }
-        }
-
-        async function deleteTraceConfirm(traceId) {
-            if (!traceId) return;
-            if (!confirm(`Are you sure you want to delete trace "${traceId}"? All recorded steps will be permanently removed.`)) {
-                return;
-            }
-            try {
-                const res = await fetch(`/api/traces/${encodeURIComponent(traceId)}`, { method: 'DELETE' });
-                if (res.ok) {
-                    if (currentTraceId === traceId) {
-                        currentTraceId = null;
-                        selectedNode = null;
-                        document.getElementById('active-trace-title').textContent = 'Select a Trace';
-                        document.getElementById('active-trace-subtitle').textContent = 'No trace selected';
-                        document.getElementById('active-trace-stats').style.display = 'none';
-                        const delBtn = document.getElementById('delete-active-trace-btn');
-                        if (delBtn) delBtn.style.display = 'none';
-                        document.getElementById('nodes-container').innerHTML = '<div class="empty-placeholder"><p>Pick a trace from the left or run your code instrumented with <code>@traced</code>.</p></div>';
-                        document.getElementById('inspector-content').innerHTML = '<div class="empty-placeholder"><p>Click any step in the timeline to inspect inputs, outputs, hashes, and initiate a fork-and-replay.</p></div>';
-                        document.getElementById('inspector-node-id').style.display = 'none';
-                        const diffBtn = document.getElementById('compare-branches-btn');
-                        if (diffBtn) diffBtn.style.display = 'none';
-                    }
-                    await fetchTraces();
-                } else {
-                    const errData = await res.json();
-                    alert(`Failed to delete trace: ${errData.detail || 'Unknown error'}`);
-                }
-            } catch (err) {
-                alert(`Error deleting trace: ${err.message}`);
-            }
-        }
-
-        async function deleteBranchConfirm(traceId, branchId) {
-            if (!traceId || !branchId || branchId === 'main') {
-                alert("Cannot delete the 'main' branch directly. Delete the entire trace instead.");
-                return;
-            }
-            if (!confirm(`Are you sure you want to delete branch "${branchId}"? All steps in this branch will be permanently removed.`)) {
-                return;
-            }
-            try {
-                const res = await fetch(`/api/traces/${encodeURIComponent(traceId)}/branches/${encodeURIComponent(branchId)}`, { method: 'DELETE' });
-                if (res.ok) {
-                    closeDiffModal();
-                    selectedNode = null;
-                    await selectTrace(traceId, document.getElementById('active-trace-title').textContent);
-                } else {
-                    const errData = await res.json();
-                    alert(`Failed to delete branch: ${errData.detail || 'Unknown error'}`);
-                }
-            } catch (err) {
-                alert(`Error deleting branch: ${err.message}`);
+                contentArea.innerHTML = `<div style="padding:20px; color:var(--negative);">Error: ${escapeHtml(err.message)}</div>`;
             }
         }
 
         async function deleteBranchFromDiff() {
             const selB = document.getElementById('diff-branch-b').value;
-            if (!selB || selB === 'main') {
-                alert("Cannot delete the 'main' branch.");
-                return;
-            }
-            await deleteBranchConfirm(currentTraceId, selB);
+            await requestDeleteBranch(currentTraceId, selB);
         }
 
+        /* Keyboard navigation: / focuses search, Esc closes modals, j/k or Up/Down steps through timeline */
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeDiffModal();
+                resolveConfirm(false);
+                return;
+            }
+            const tag = (document.activeElement && document.activeElement.tagName) || '';
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+            if (e.key === '/') {
+                e.preventDefault();
+                document.getElementById('trace-search').focus();
+                return;
+            }
+
+            const nodes = getVisibleNodes();
+            if (nodes.length === 0) return;
+
+            if (e.key === 'ArrowDown' || e.key === 'j') {
+                e.preventDefault();
+                const idx = selectedNode ? nodes.findIndex(n => n.node_id === selectedNode.node_id) : -1;
+                const next = nodes[Math.min(nodes.length - 1, idx + 1)];
+                if (next) {
+                    inspectNode(next);
+                    const row = document.querySelector(`.step-row[data-node-id="${CSS.escape(next.node_id)}"]`);
+                    if (row) row.scrollIntoView({ block: 'nearest' });
+                }
+            } else if (e.key === 'ArrowUp' || e.key === 'k') {
+                e.preventDefault();
+                const idx = selectedNode ? nodes.findIndex(n => n.node_id === selectedNode.node_id) : 0;
+                const prev = nodes[Math.max(0, idx - 1)];
+                if (prev) {
+                    inspectNode(prev);
+                    const row = document.querySelector(`.step-row[data-node-id="${CSS.escape(prev.node_id)}"]`);
+                    if (row) row.scrollIntoView({ block: 'nearest' });
+                }
+            }
+        });
+
+        fetchRegistry();
         fetchTraces();
-    </script>
-
-    <!-- Branch Diff Modal -->
-    <div id="diff-modal-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); backdrop-filter:blur(4px); z-index:100; align-items:center; justify-content:center;">
-        <div style="background:#0E141B; border:1px solid var(--border-subtle); border-radius:var(--radius-lg); width:780px; max-width:92vw; max-height:86vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 12px 36px rgba(0,0,0,0.65);">
-            <div style="padding:14px 18px; border-bottom:1px solid var(--border-subtle); display:flex; justify-content:space-between; align-items:center;">
-                <h3 style="font-size:14px; font-weight:600; color:#F1F5F9; display:flex; align-items:center; gap:8px;">
-                    <span id="modal-icon-diff"></span> Compare Branches (Trace Diff)
-                </h3>
-                <button onclick="closeDiffModal()" style="background:transparent; border:none; color:var(--text-dim); font-size:20px; cursor:pointer; line-height:1;">&times;</button>
-            </div>
-
-            <div style="padding:12px 18px; border-bottom:1px solid var(--border-subtle); display:flex; gap:16px; align-items:center; background:#080C10;">
-                <div style="display:flex; align-items:center; gap:8px;">
-                    <span style="font-size:12px; color:var(--text-dim);">Baseline (A):</span>
-                    <select id="diff-branch-a" onchange="runBranchDiff()" style="background:#141C24; color:#F1F5F9; border:1px solid var(--border-subtle); border-radius:var(--radius-sm); padding:4px 8px; font-family:inherit; font-size:12px;"></select>
-                </div>
-                <span style="color:var(--text-dim); font-size:12px;">vs</span>
-                <div style="display:flex; align-items:center; gap:8px;">
-                    <span style="font-size:12px; color:var(--text-dim);">Comparison (B):</span>
-                    <select id="diff-branch-b" onchange="runBranchDiff()" style="background:#141C24; color:#00D6A3; border:1px solid var(--border-subtle); border-radius:var(--radius-sm); padding:4px 8px; font-family:inherit; font-size:12px; font-weight:600;"></select>
-                    <button class="btn btn-secondary btn-danger-hover" id="diff-delete-branch-btn" onclick="deleteBranchFromDiff()" title="Delete comparison branch" style="font-size:11px; padding:4px 8px;">
-                        <span id="modal-icon-trash"></span> Delete Branch
-                    </button>
-                </div>
-            </div>
-
-            <div id="diff-results-content" style="flex:1; overflow-y:auto; padding:18px;">
-                <!-- Populated dynamically by runBranchDiff() -->
-            </div>
-        </div>
-    </div>
-    <script>
-        document.getElementById('modal-icon-diff').innerHTML = ICONS.compare;
-        const modalIconTrash = document.getElementById('modal-icon-trash');
-        if (modalIconTrash) modalIconTrash.innerHTML = ICONS.trash;
     </script>
 </body>
 </html>
