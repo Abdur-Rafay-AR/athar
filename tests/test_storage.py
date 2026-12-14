@@ -92,5 +92,76 @@ class TestTraceStore(unittest.TestCase):
         # Deleting non-existent branch returns False
         self.assertFalse(self.store.delete_branch("trace_branch_del", "non_existent"))
 
+    def test_monotonic_seq_num_ordering_within_same_second(self):
+        trace_id = "subsecond_order_trace"
+        self.store.ensure_trace(trace_id, name="Subsecond Ordering")
+        inserted_names = []
+        for i in range(30):
+            name = f"step_{i:02d}"
+            inserted_names.append(name)
+            self.store.insert_node(
+                node_id=f"node_{i:02d}",
+                trace_id=trace_id,
+                parent_node_id=None,
+                func_name=name,
+                input_data={"i": i},
+                output_data={"i": i},
+            )
+
+        nodes = self.store.get_nodes(trace_id)
+        self.assertEqual([n["func_name"] for n in nodes], inserted_names)
+        self.assertEqual([n["seq_num"] for n in nodes], list(range(1, 31)))
+
+    def test_legacy_db_migration_adds_seq_num(self):
+        import sqlite3
+        legacy_fd, legacy_path = tempfile.mkstemp(suffix=".db")
+        os.close(legacy_fd)
+        try:
+            conn = sqlite3.connect(legacy_path)
+            conn.execute('''
+                CREATE TABLE traces (
+                    trace_id TEXT PRIMARY KEY,
+                    name TEXT,
+                    status TEXT DEFAULT 'completed',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    metadata TEXT
+                )
+            ''')
+            conn.execute('''
+                CREATE TABLE nodes (
+                    node_id TEXT PRIMARY KEY,
+                    trace_id TEXT NOT NULL,
+                    parent_node_id TEXT,
+                    branch_id TEXT DEFAULT 'main',
+                    func_name TEXT NOT NULL,
+                    input_data TEXT,
+                    output_data TEXT,
+                    state_snapshot TEXT,
+                    cost REAL DEFAULT 0.0,
+                    latency REAL DEFAULT 0.0,
+                    step_hash TEXT,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+            ''')
+            conn.execute("INSERT INTO traces (trace_id, name) VALUES ('legacy_tr', 'Legacy')")
+            conn.execute("INSERT INTO nodes (node_id, trace_id, func_name) VALUES ('n1', 'legacy_tr', 'first')")
+            conn.execute("INSERT INTO nodes (node_id, trace_id, func_name) VALUES ('n2', 'legacy_tr', 'second')")
+            conn.commit()
+            conn.close()
+
+            migrated_store = TraceStore(db_path=legacy_path)
+            nodes = migrated_store.get_nodes("legacy_tr")
+            self.assertEqual([n["func_name"] for n in nodes], ["first", "second"])
+            self.assertEqual([n["seq_num"] for n in nodes], [1, 2])
+            if hasattr(migrated_store._local, "conn"):
+                migrated_store._local.conn.close()
+                delattr(migrated_store._local, "conn")
+        finally:
+            try:
+                os.remove(legacy_path)
+            except PermissionError:
+                pass
+
 if __name__ == "__main__":
     unittest.main()
