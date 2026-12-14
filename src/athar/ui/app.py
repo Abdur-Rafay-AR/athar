@@ -31,6 +31,10 @@ def get_store() -> TraceStore:
 class ReplayRequest(BaseModel):
     new_state: Dict[str, Any]
     branch_name: Optional[str] = None
+    cascade: bool = True
+    restore_rng: bool = True
+    restore_env: bool = False
+    restore_shared_state: bool = False
 
 class CreateTraceRequest(BaseModel):
     name: Optional[str] = None
@@ -113,7 +117,11 @@ def replay_from_node(node_id: str, payload: ReplayRequest):
             store=store,
             node_id=node_id,
             mutated_input=payload.new_state,
-            branch_name=payload.branch_name
+            branch_name=payload.branch_name,
+            cascade=payload.cascade,
+            restore_rng=payload.restore_rng,
+            restore_env=payload.restore_env,
+            restore_shared_state=payload.restore_shared_state,
         )
         return {
             "status": "success",
