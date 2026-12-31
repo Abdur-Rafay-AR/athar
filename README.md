@@ -356,6 +356,30 @@ agent.run()
 
 ---
 
+### 4. Inspect a Hexagon external run
+
+If the worker is still running when you close the debugger, you can pick up
+its history later. With the [optional Python SDK](https://github.com/NexusFox88/Hexagon/releases/tag/sdk-v0.2.0)
+(Python 3.10+) installed on the local control plane host, run this in the
+same directory you use for Athar.
+
+```python
+from athar.adapters import import_hexagon_run
+
+trace_id = import_hexagon_run("your-run-id", workspace="orders-dev")
+print(trace_id)
+```
+
+Refresh the trace list in Athar. Run the snippet again to fetch events after
+the last saved node. Each call reads until it catches up, then returns. Use
+one importing process at a time, a different workspace label for each source
+and a separate private database for each tenant. A read error leaves the saved
+prefix intact. Retry with the same arguments.
+
+The timeline shows the event number and common run, claim and tool labels.
+Other labels appear as `custom`. Payloads stay out of the trace. These nodes
+are for inspection only. No worker functions are registered for replay.
+
 ## Design Decisions
 
 | Decision | Why Athar Does It | Trade-Off |
