@@ -8,6 +8,8 @@ from ..storage.sqlite_store import TraceStore
 
 # Both the label and the payload of a custom event can contain application data.
 _KINDS = {
+    "agent.tool_call", "agent.tool_result", "agent.done", "agent.error",
+    "agent.session", "agent.started", "agent.progress", "agent.result",
     "run.started", "agent.claimed", "tool.started", "tool.completed",
     "tool.failed", "run.completed", "run.failed", "run.cancelled",
 }

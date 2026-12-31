@@ -53,6 +53,22 @@ class HexagonImportTest(unittest.TestCase):
         self.assertNotEqual(other_id, trace_id)
         self.assertNotEqual(other_nodes[0]["node_id"], nodes[0]["node_id"])
 
+    def test_tool_call_and_result_survive_a_debugger_restart(self):
+        self.client.external_events.side_effect = [
+            page((1, "agent.tool_call")), page(),
+            page((2, "agent.tool_result"), (3, "agent.done"),
+                 (4, "agent.tool_result.private")), page(),
+        ]
+        trace_id, prefix = self.load()
+        resumed, nodes = self.load()
+        self.assertEqual(trace_id, resumed)
+        self.assertEqual(nodes[:1], prefix)
+        self.assertEqual([n["func_name"] for n in nodes], [
+            "hexagon.agent.tool_call", "hexagon.agent.tool_result",
+            "hexagon.agent.done", "hexagon.custom",
+        ])
+        self.assertNotIn("private", repr(nodes))
+
     def test_gap_does_not_advance_the_cursor(self):
         self.client.external_events.side_effect = [
             page((1, "run.started"), (3, "run.completed")),
